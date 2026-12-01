@@ -1,0 +1,241 @@
+{
+  "schema": 1,
+  "generated_at_utc": "2026-12-01T20:38:12+00:00",
+  "smoke": false,
+  "split": "val",
+  "n_images": 548,
+  "imgsz": 960,
+  "seed": 42,
+  "eval": {
+    "conf_floor": 0.001,
+    "nms_iou": 0.45,
+    "max_det": 300
+  },
+  "data_manifest_sha256": "9d06e3c4b296df80778407d4bd576d25a6ea552440b29a4cc9604ab09d8b8653",
+  "coco_to_visdrone": {
+    "person": "pedestrian",
+    "bicycle": "bicycle",
+    "car": "car",
+    "motorcycle": "motor",
+    "bus": "bus",
+    "truck": "truck"
+  },
+  "rungs": [
+    {
+      "rung": 0,
+      "name": "empty_predictor",
+      "description": "Predicts nothing; the metric floor.",
+      "weights": null,
+      "weights_sha256": null,
+      "status": "ok",
+      "metrics": {
+        "n_images": 548,
+        "n_gt": 38759,
+        "n_predictions": 0,
+        "map50": 0.0,
+        "map50_95": 0.0,
+        "per_class_ap50": {
+          "pedestrian": 0.0,
+          "people": 0.0,
+          "bicycle": 0.0,
+          "car": 0.0,
+          "van": 0.0,
+          "truck": 0.0,
+          "tricycle": 0.0,
+          "awning-tricycle": 0.0,
+          "bus": 0.0,
+          "motor": 0.0
+        },
+        "size_buckets": {
+          "small": {
+            "map50": 0.0,
+            "n_gt": 26586
+          },
+          "medium": {
+            "map50": 0.0,
+            "n_gt": 11105
+          },
+          "large": {
+            "map50": 0.0,
+            "n_gt": 1068
+          }
+        },
+        "bootstrap_ci": {
+          "n_resamples": 1000,
+          "seed": 42,
+          "level": 0.95,
+          "map50": {
+            "lo": 0.0,
+            "hi": 0.0
+          },
+          "map50_95": {
+            "lo": 0.0,
+            "hi": 0.0
+          }
+        }
+      }
+    },
+    {
+      "rung": 1,
+      "name": "zero_shot_coco_yolo11s",
+      "description": "COCO-pretrained yolo11s, no fine-tuning; COCO classes mapped onto VisDrone (unmapped VisDrone classes score 0).",
+      "weights": "yolo11s.pt",
+      "weights_sha256": null,
+      "status": "ok",
+      "metrics": {
+        "n_images": 548,
+        "n_gt": 38759,
+        "n_predictions": 112207,
+        "map50": 0.157783,
+        "map50_95": 0.096608,
+        "per_class_ap50": {
+          "pedestrian": 0.30318,
+          "people": 0.0,
+          "bicycle": 0.059466,
+          "car": 0.586782,
+          "van": 0.0,
+          "truck": 0.143741,
+          "tricycle": 0.0,
+          "awning-tricycle": 0.0,
+          "bus": 0.31157,
+          "motor": 0.173087
+        },
+        "size_buckets": {
+          "small": {
+            "map50": 0.096502,
+            "n_gt": 26586
+          },
+          "medium": {
+            "map50": 0.242906,
+            "n_gt": 11105
+          },
+          "large": {
+            "map50": 0.432359,
+            "n_gt": 1068
+          }
+        },
+        "bootstrap_ci": {
+          "n_resamples": 1000,
+          "seed": 42,
+          "level": 0.95,
+          "map50": {
+            "lo": 0.148939,
+            "hi": 0.167888
+          },
+          "map50_95": {
+            "lo": 0.090134,
+            "hi": 0.103902
+          }
+        }
+      }
+    },
+    {
+      "rung": 2,
+      "name": "finetuned_yolo11n",
+      "description": "yolo11n fine-tuned on VisDrone train.",
+      "weights": "best.pt",
+      "weights_sha256": "e8139cb67c85fc0dd19e4550c65fdb89e2037451c1657ae5bbb1148c2db5d822",
+      "status": "ok",
+      "metrics": {
+        "n_images": 548,
+        "n_gt": 38759,
+        "n_predictions": 132588,
+        "map50": 0.382523,
+        "map50_95": 0.225354,
+        "per_class_ap50": {
+          "pedestrian": 0.457056,
+          "people": 0.340321,
+          "bicycle": 0.144069,
+          "car": 0.800986,
+          "van": 0.357059,
+          "truck": 0.346045,
+          "tricycle": 0.273634,
+          "awning-tricycle": 0.131443,
+          "bus": 0.490138,
+          "motor": 0.484475
+        },
+        "size_buckets": {
+          "small": {
+            "map50": 0.271678,
+            "n_gt": 26586
+          },
+          "medium": {
+            "map50": 0.538009,
+            "n_gt": 11105
+          },
+          "large": {
+            "map50": 0.576996,
+            "n_gt": 1068
+          }
+        },
+        "bootstrap_ci": {
+          "n_resamples": 1000,
+          "seed": 42,
+          "level": 0.95,
+          "map50": {
+            "lo": 0.370223,
+            "hi": 0.396693
+          },
+          "map50_95": {
+            "lo": 0.216433,
+            "hi": 0.236008
+          }
+        }
+      }
+    },
+    {
+      "rung": 3,
+      "name": "finetuned_yolo11s",
+      "description": "yolo11s fine-tuned on VisDrone train.",
+      "weights": "best.pt",
+      "weights_sha256": "9f841938c061439d2993d9ba8239fd6a89bf4b625dbd1b046999d91b06d704e5",
+      "status": "ok",
+      "metrics": {
+        "n_images": 548,
+        "n_gt": 38759,
+        "n_predictions": 122513,
+        "map50": 0.452661,
+        "map50_95": 0.275176,
+        "per_class_ap50": {
+          "pedestrian": 0.547396,
+          "people": 0.409531,
+          "bicycle": 0.248902,
+          "car": 0.835444,
+          "van": 0.434329,
+          "truck": 0.43149,
+          "tricycle": 0.328799,
+          "awning-tricycle": 0.154091,
+          "bus": 0.570499,
+          "motor": 0.566133
+        },
+        "size_buckets": {
+          "small": {
+            "map50": 0.350388,
+            "n_gt": 26586
+          },
+          "medium": {
+            "map50": 0.603138,
+            "n_gt": 11105
+          },
+          "large": {
+            "map50": 0.670322,
+            "n_gt": 1068
+          }
+        },
+        "bootstrap_ci": {
+          "n_resamples": 1000,
+          "seed": 42,
+          "level": 0.95,
+          "map50": {
+            "lo": 0.439927,
+            "hi": 0.468388
+          },
+          "map50_95": {
+            "lo": 0.265549,
+            "hi": 0.286969
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,477 @@
+/* Shell */
+.shell {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  grid-template-rows: var(--strip-h) minmax(0, 1fr);
+  grid-template-areas:
+    'rail strip'
+    'rail main';
+  height: 100%;
+}
+
+.rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-right: var(--border);
+  min-height: 0;
+}
+
+.rail__brand {
+  display: flex;
+  align-items: center;
+  height: var(--strip-h);
+  padding: 0 var(--s3);
+  border-bottom: var(--border);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.rail__list {
+  list-style: none;
+  padding: var(--s2) 0;
+  margin: 0;
+  overflow-y: auto;
+}
+
+.rail__link {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 30px;
+  padding: 0 var(--s3);
+  color: var(--text-dim);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  font-size: var(--fs-ui);
+}
+
+.rail__link:hover {
+  color: var(--text);
+  background: var(--raised);
+}
+
+.rail__link[aria-current='page'] {
+  color: var(--text);
+  background: var(--raised);
+  border-left-color: var(--active);
+}
+
+.rail__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.strip {
+  grid-area: strip;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: 0 var(--s3);
+  background: var(--surface);
+  border-bottom: var(--border);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.strip__item {
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.strip__spacer {
+  flex: 1;
+}
+
+.main {
+  grid-area: main;
+  overflow: auto;
+  padding: var(--s3);
+  min-width: 0;
+  /* The Operator Console drawer is fixed; its width is reserved here so it never covers a control. */
+  margin-right: var(--console-w, 0px);
+}
+
+@media (max-width: 760px) {
+  .shell {
+    --rail-w: 44px;
+  }
+  /* Too narrow to share the row: the drawer overlays instead. */
+  .main {
+    margin-right: 0;
+  }
+  .rail__label,
+  .rail__link kbd,
+  .rail__brand {
+    display: none;
+  }
+  .rail__link {
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+/* Views */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.view__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-bottom: var(--s2);
+  border-bottom: var(--border);
+}
+
+.view__loading {
+  padding: var(--s4);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+  align-items: start;
+}
+
+.ops-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: start;
+}
+
+.lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: var(--s3);
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .split,
+  .ops-grid,
+  .lab-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.scroll-y {
+  max-height: 360px;
+  overflow: auto;
+}
+
+.clip {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: var(--s4);
+}
+
+.json {
+  margin: 0;
+  padding: var(--s3);
+  max-height: 360px;
+  overflow: auto;
+  background: var(--canvas);
+}
+
+.diag-note {
+  padding: var(--s2) var(--s3);
+}
+
+.qr {
+  width: 160px;
+  height: 160px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+/* Feed stage */
+.feed-stage {
+  position: relative;
+  margin: 0 auto;
+  background: #000;
+  border: var(--border);
+  overflow: hidden;
+}
+
+.feed-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.feed-overlay,
+.zone-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.feed-overlay {
+  pointer-events: none;
+}
+
+.zone-layer {
+  pointer-events: none;
+}
+
+.zone-layer[data-active='true'] {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.zone-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  background: var(--canvas);
+  border: 1px solid var(--text);
+  cursor: grab;
+}
+
+.feed-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s4);
+  text-align: center;
+  color: var(--text-dim);
+}
+
+.feed-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+/* Map */
+.map-wrap {
+  position: relative;
+}
+
+.map-host {
+  height: 420px;
+  background: var(--canvas);
+  border: var(--border);
+}
+
+.map-status {
+  position: absolute;
+  top: var(--s2);
+  left: var(--s2);
+  padding: var(--s1) var(--s2);
+  background: var(--raised);
+  border: var(--border);
+  font-size: var(--fs-ui);
+}
+
+.map-note {
+  margin-top: var(--s2);
+  font-size: var(--fs-micro);
+}
+
+.map-sector {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+
+.map-sector__box {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--text);
+  background: var(--canvas);
+}
+
+.map-sector__label {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 var(--s1);
+  background: var(--canvas);
+  border: var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  white-space: nowrap;
+}
+
+.map-inc {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1px solid var(--canvas);
+  cursor: pointer;
+}
+
+.map-inc[data-focused='true'] {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* Overlays */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  background: rgba(11, 12, 14, 0.8);
+}
+
+.palette {
+  width: min(560px, calc(100vw - 32px));
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--hairline-strong);
+  overflow: hidden;
+}
+
+.palette__input {
+  height: 36px;
+  border: 0;
+  border-bottom: var(--border);
+  font-size: var(--fs-body);
+}
+
+.palette__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+
+.palette__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 30px;
+  padding: 0 var(--s3);
+  background: transparent;
+  border: 0;
+  border-left: 2px solid transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.palette__item[data-active='true'] {
+  background: var(--raised);
+  border-left-color: var(--active);
+}
+
+.palette__empty {
+  padding: var(--s3);
+}
+
+.palette__help {
+  padding: var(--s3);
+  overflow-y: auto;
+  outline: none;
+}
+
+/* Operator Console: non-modal, so there is no scrim and the views underneath keep receiving input. */
+.console-launcher {
+  position: fixed;
+  right: var(--s4);
+  bottom: var(--s4);
+  z-index: 41;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 28px;
+  padding: 0 var(--s3);
+  background: var(--raised);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.console-launcher:hover,
+.console-launcher--open {
+  border-color: var(--active);
+}
+
+.console-drawer {
+  position: fixed;
+  top: var(--strip-h);
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  max-width: 100vw;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-left: 1px solid var(--hairline-strong);
+}
+
+.console-drawer__body {
+  flex: 1;
+}
+
+.console-drawer__handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.console-drawer__handle:hover,
+.console-drawer__handle:focus-visible {
+  background: var(--hairline-strong);
+  outline: none;
+}
+
+.confirm-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--raised);
+  border: 1px solid var(--hairline-strong);
+  border-top: 2px solid var(--l3);
+}
+
+.confirm-bar > strong {
+  flex-basis: 100%;
+  font-size: var(--fs-ui);
+  letter-spacing: 0.04em;
+}

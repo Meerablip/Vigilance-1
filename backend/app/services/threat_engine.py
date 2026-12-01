@@ -1,12 +1,62 @@
 import json
 import uuid
 import datetime
+from dataclasses import dataclass
+from typing import Optional
 from sqlalchemy.orm import Session
-from app.models.entities import Incident, AuthorizationRecord, ConnectedMessage, AuditLog
+from app.models.entities import Incident, AuthorizationRecord, ConnectedMessage
+from app.services.audit_chain import append_audit_entry
+
+INCIDENT_SOURCES = ("operational", "demo")
+
+
+@dataclass(frozen=True)
+class RoutingDecision:
+    """Pure outcome of the policy rules for one observation (no DB, no side effects)."""
+    rule: str  # confidence_fallback | sensor_disagreement | auto_dispatch | human_review
+    workflow_status: str
+    authorization_status: str
+    communication_status: str
+    decision_reason: str
+    required_role: Optional[str]
+
 
 class ThreatPolicyEngine:
     POLICY_VERSION = "VIGILANCE-DEMO-2.4"
     CONFIDENCE_FALLBACK_THRESHOLD = 75.0
+
+    @classmethod
+    def decide(cls, threat_level: str, confidence: float, sensor_disagreement: bool = False) -> RoutingDecision:
+        """The routing rules, in priority order. `evaluate_and_route` and the Copilot `/why` both use this."""
+        if confidence < cls.CONFIDENCE_FALLBACK_THRESHOLD or sensor_disagreement:
+            # Fallback policy: low confidence or sensor conflict overrides automation
+            return RoutingDecision(
+                rule="confidence_fallback" if confidence < cls.CONFIDENCE_FALLBACK_THRESHOLD else "sensor_disagreement",
+                workflow_status="fallback_held",
+                authorization_status="pending",
+                communication_status="queued",
+                decision_reason=f"FALLBACK TRIGGERED: Confidence ({confidence}%) is below 75% or sensors conflict. Automated dispatch held for review.",
+                required_role="supervisor",
+            )
+        if threat_level in ["L1", "L2"]:
+            # Path A: Automated AI-led workflow
+            return RoutingDecision(
+                rule="auto_dispatch",
+                workflow_status="automated_dispatched",
+                authorization_status="not_required",
+                communication_status="transmitted",
+                decision_reason=f"Policy {cls.POLICY_VERSION}: Level {threat_level} auto-dispatched within predefined defense telemetry bounds.",
+                required_role=None,
+            )
+        # Path B: Human-in-the-Loop review queue for L3, L4, L5
+        return RoutingDecision(
+            rule="human_review",
+            workflow_status="pending_authorization",
+            authorization_status="pending",
+            communication_status="queued",
+            decision_reason=f"Policy {cls.POLICY_VERSION}: High consequence level {threat_level} requires verified commander sign-off.",
+            required_role="administrator" if threat_level == "L5" else "supervisor",
+        )
 
     @classmethod
     def evaluate_and_route(
@@ -18,37 +68,22 @@ class ThreatPolicyEngine:
         summary: str,
         description: str,
         sensors_contributing: list,
-        sensor_disagreement: bool = False
+        sensor_disagreement: bool = False,
+        source: str = "operational",
     ) -> Incident:
+        if source not in INCIDENT_SOURCES:
+            raise ValueError(f"source must be one of {INCIDENT_SOURCES}, got {source!r}")
         incident_id = f"INC-2026-{uuid.uuid4().hex[:6].upper()}"
         now = datetime.datetime.utcnow()
 
-        # Step 1: Check Uncertainty & Fallback Triggers
-        is_uncertain = confidence < cls.CONFIDENCE_FALLBACK_THRESHOLD or sensor_disagreement
+        # Step 1-2: Check uncertainty & fallback triggers, determine workflow and routing path
         uncertainty_score = round(100.0 - confidence, 1)
-
-        # Step 2: Determine Workflow & Routing Path
-        if is_uncertain:
-            # Fallback policy: low confidence or sensor conflict overrides automation
-            workflow_status = "fallback_held"
-            authorization_status = "pending"
-            comm_status = "queued"
-            decision_reason = f"FALLBACK TRIGGERED: Confidence ({confidence}%) is below 75% or sensors conflict. Automated dispatch held for review."
-            required_role = "supervisor"
-        elif threat_level in ["L1", "L2"]:
-            # Path A: Automated AI-led workflow
-            workflow_status = "automated_dispatched"
-            authorization_status = "not_required"
-            comm_status = "transmitted"
-            decision_reason = f"Policy {cls.POLICY_VERSION}: Level {threat_level} auto-dispatched within predefined defense telemetry bounds."
-            required_role = None
-        else:
-            # Path B: Human-in-the-Loop review queue for L3, L4, L5
-            workflow_status = "pending_authorization"
-            authorization_status = "pending"
-            comm_status = "queued"
-            decision_reason = f"Policy {cls.POLICY_VERSION}: High consequence level {threat_level} requires verified commander sign-off."
-            required_role = "administrator" if threat_level == "L5" else "supervisor"
+        decision = cls.decide(threat_level, confidence, sensor_disagreement)
+        workflow_status = decision.workflow_status
+        authorization_status = decision.authorization_status
+        comm_status = decision.communication_status
+        decision_reason = decision.decision_reason
+        required_role = decision.required_role
 
         # Step 3: Create Incident Record
         incident = Incident(
@@ -66,6 +101,7 @@ class ThreatPolicyEngine:
             communication_status=comm_status,
             decision_reason=decision_reason,
             policy_version=cls.POLICY_VERSION,
+            source=source,
             created_at=now
         )
         db.add(incident)
@@ -103,19 +139,15 @@ class ThreatPolicyEngine:
             )
             db.add(auth_rec)
 
-        # Step 6: Log in immutable audit log
-        audit = AuditLog(
-            id=f"AUD-{uuid.uuid4().hex[:8].upper()}",
-            timestamp=now,
+        # Step 6: Log in the hash-chained audit log (same transaction as the incident)
+        append_audit_entry(
+            db,
             user_identity="SYSTEM_AI_ENGINE",
             action="INCIDENT_CLASSIFIED_AND_ROUTED",
             resource_type="Incident",
             resource_id=incident_id,
-            details=f"Classified {threat_level} with {confidence}% confidence. Workflow: {workflow_status}.",
-            previous_hash="GENESIS_OR_CHAIN",
-            entry_hash=uuid.uuid4().hex
+            details=f"Classified {threat_level} with {confidence}% confidence. Workflow: {workflow_status}. Source: {source}.",
         )
-        db.add(audit)
 
         db.commit()
         db.refresh(incident)

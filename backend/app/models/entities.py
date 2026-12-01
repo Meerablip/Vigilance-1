@@ -72,6 +72,9 @@ class Incident(Base):
     assigned_owner = Column(String, nullable=True)
     decision_reason = Column(Text, nullable=True)
     policy_version = Column(String, default="VIGILANCE-DEMO-2.4")
+    # "operational" (real feed/ops) or "demo" (Demo tab / scripts/record_demo.py). Demo rows are hidden
+    # from the default incident list. server_default keeps fresh and ALTER-migrated schemas identical.
+    source = Column(String, nullable=False, default="operational", server_default="operational")
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
 class AuthorizationRecord(Base):

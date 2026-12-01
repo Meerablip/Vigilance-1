@@ -35,3 +35,11 @@ yarn-debug.log*
 # OS Files
 .DS_Store
 Thumbs.db
+
+# ML training outputs (ml/train.py defaults)
+runs/
+artifacts/
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/

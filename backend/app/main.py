@@ -1,21 +1,83 @@
 import datetime
-from fastapi import FastAPI
+import os
+import threading
+import time
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Optional
+
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 from app.core.config import settings
-from app.core.database import init_db, SessionLocal
+from app.core.database import init_db, SessionLocal, engine, get_db
 from app.models.entities import Location, Sensor, Incident, User, AuditLog
 from app.api.auth import router as auth_router
 from app.api.incidents import router as incidents_router
 from app.api.authorization import router as auth_queue_router
 from app.api.cv_detection import router as cv_router
 from app.api.connected_systems import router as connected_systems_router
+from app.api.audit import router as audit_router
+from app.api.copilot import router as copilot_router
+from app.services import model_loader, vigil_detector
+from app.services.audit_chain import QUICK_CHECK_TAIL, verify_audit_chain
+
+_START_MONOTONIC = time.monotonic()
+
+
+def _repo_root() -> Path:
+    """Repo root locally (backend/app/main.py -> parents[2]) and /app inside the Space image."""
+    return Path(__file__).resolve().parents[2]
+
+
+def resolve_reports_dir() -> Optional[Path]:
+    """`VIGILANCE_REPORTS_DIR` if set, else `<root>/ml/reports`. None unless it holds at least one *.json (read-only)."""
+    configured = os.getenv("VIGILANCE_REPORTS_DIR", "").strip()
+    directory = (Path(configured) if configured else _repo_root() / "ml" / "reports").resolve()
+    return directory if directory.is_dir() and any(directory.glob("*.json")) else None
+
+
+def resolve_model_card() -> Optional[Path]:
+    """`VIGILANCE_MODEL_CARD` if set, else `<root>/docs/MODEL_CARD.md`. None if the file is absent (read-only)."""
+    configured = os.getenv("VIGILANCE_MODEL_CARD", "").strip()
+    path = (Path(configured) if configured else _repo_root() / "docs" / "MODEL_CARD.md").resolve()
+    return path if path.is_file() else None
+
+
+def _preload_model_bg() -> None:
+    try:
+        vigil_detector.preload()
+        print("[STARTUP] Background Vigil ONNX preload complete.")
+    except Exception as exc:
+        print(f"[STARTUP] Background Vigil ONNX preload deferred: {type(exc).__name__}: {exc}")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    print("[STARTUP] Initializing database tables...")
+    init_db()
+    seed_demo_data()
+    if os.getenv("VIGIL_PRELOAD_MODEL", "").strip().lower() in ("1", "true"):
+        threading.Thread(target=_preload_model_bg, daemon=True, name="vigil-preload").start()
+    print("[STARTUP] VIGILANCE Defense Core API is ready and listening.")
+    yield
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version="1.0.0",
     docs_url="/api/docs",
-    redoc_url="/api/redoc"
+    redoc_url="/api/redoc",
+    lifespan=lifespan,
 )
+
+# Read-only grounding inputs and process start time for the deterministic Operator Console.
+app.state.start_monotonic = _START_MONOTONIC
+app.state.reports_dir = resolve_reports_dir()
+app.state.model_card_path = resolve_model_card()
 
 # CORS
 app.add_middleware(
@@ -32,16 +94,46 @@ app.include_router(incidents_router, prefix=settings.API_V1_STR)
 app.include_router(auth_queue_router, prefix=settings.API_V1_STR)
 app.include_router(cv_router, prefix=settings.API_V1_STR)
 app.include_router(connected_systems_router, prefix=settings.API_V1_STR)
+app.include_router(audit_router, prefix=settings.API_V1_STR)
+app.include_router(copilot_router, prefix=settings.API_V1_STR)
+
+def _database_connected() -> bool:
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return True
+    except Exception:
+        return False
+
 
 @app.get("/api/health")
-def health_check():
+def health_check(db: Session = Depends(get_db)):
+    """Liveness + honest dependency state. Never triggers a model download or load.
+
+    `audit_chain_valid` re-verifies only the newest QUICK_CHECK_TAIL entries (cheap enough for keep-alive
+    probes); GET /api/audit/verify checks the whole chain. It is null when the database is unreachable.
+    """
+    model = model_loader.get_model_status()
+    db_ok = _database_connected()
     return {
-        "status": "healthy",
+        "status": "healthy" if db_ok else "degraded",
         "service": "VIGILANCE Defense Core API",
         "policy_version": settings.POLICY_VERSION,
-        "database": "Neon PostgreSQL (Connected)",
-        "timestamp": datetime.datetime.utcnow().isoformat()
+        "database": engine.dialect.name,
+        "database_connected": db_ok,
+        "uptime_s": round(time.monotonic() - _START_MONOTONIC, 2),
+        "audit_chain_valid": verify_audit_chain(db, tail=QUICK_CHECK_TAIL)["valid"] if db_ok else None,
+        "model_loaded": model["loaded"],
+        "model_repo": settings.HF_MODEL_REPO,
+        "model_sha256_prefix": model["sha256_prefix"],
+        "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat()
     }
+
+
+@app.get("/api/model")
+def model_info():
+    """Model metadata, sha256 verification and calibration state (no load is triggered)."""
+    return {**model_loader.get_model_status(), "detector": vigil_detector.get_detector_info()}
 
 def seed_demo_data():
     db = SessionLocal()
@@ -152,9 +244,30 @@ def seed_demo_data():
     finally:
         db.close()
 
-@app.on_event("startup")
-def on_startup():
-    print("[STARTUP] Initializing Neon Database Tables...")
-    init_db()
-    seed_demo_data()
-    print("[STARTUP] VIGILANCE Defense Core API is ready and listening.")
+def resolve_frontend_dist() -> Optional[Path]:
+    """`FRONTEND_DIST_DIR` if set, else the repo's `frontend/dist`. None if no built index.html."""
+    configured = os.getenv("FRONTEND_DIST_DIR", "").strip()
+    dist = Path(configured) if configured else Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    return dist.resolve() if (dist / "index.html").is_file() else None
+
+
+def mount_frontend(target: FastAPI, dist: Optional[Path]) -> bool:
+    """Serve built static assets plus an SPA fallback. Call AFTER every /api route is registered."""
+    if dist is None:
+        return False
+    if (dist / "assets").is_dir():
+        target.mount("/assets", StaticFiles(directory=dist / "assets"), name="spa-assets")
+
+    @target.get("/{full_path:path}", include_in_schema=False)
+    def spa_fallback(full_path: str):
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not Found")
+        candidate = (dist / full_path).resolve()
+        if candidate.is_file() and dist in candidate.parents:
+            return FileResponse(candidate)
+        return FileResponse(dist / "index.html")
+
+    return True
+
+
+mount_frontend(app, resolve_frontend_dist())

@@ -1,0 +1,10 @@
+{
+  "id": "gajananbarve/vigil-visdrone-train",
+  "title": "Vigil VisDrone Train",
+  "code_file": "kaggle_train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true
+}

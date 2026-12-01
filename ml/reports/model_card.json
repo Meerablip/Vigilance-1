@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "name": "Vigil",
+  "version": "c4737dbd42f0",
+  "smoke": false,
+  "summary": "YOLO11 object detector fine-tuned on VisDrone2019-DET for aerial (drone-view) scenes, served through ONNX Runtime on CPU.",
+  "task": "object-detection",
+  "classes": [
+    "pedestrian",
+    "people",
+    "bicycle",
+    "car",
+    "van",
+    "truck",
+    "tricycle",
+    "awning-tricycle",
+    "bus",
+    "motor"
+  ],
+  "input": {
+    "name": "images",
+    "shape": [
+      1,
+      3,
+      960,
+      960
+    ]
+  },
+  "intended_use": [
+    "Detecting pedestrians, people, bicycles, motorcycles and road vehicles in aerial imagery.",
+    "Research and evaluation of drone-view surveillance workflows with a human in the loop."
+  ],
+  "out_of_scope": [
+    "Ground-level CCTV and other non-aerial viewpoints (out-of-distribution; not validated).",
+    "Thermal, night-vision or maritime imagery (not validated).",
+    "Autonomous decisions without human review; commercial use (see license notes)."
+  ],
+  "limitations": [
+    "Trained and evaluated only on VisDrone2019-DET; performance elsewhere is unknown.",
+    "Accuracy depends on object size; the measured per-bucket values are in the size-bucket table.",
+    "Confidence scores are calibrated on val only; calibration may drift on other domains."
+  ],
+  "license_notes": [
+    "VisDrone is provided by the AISKYEYE team (Tianjin University) for non-commercial academic research. Models trained on it may inherit that restriction; verify the dataset terms before any commercial use.",
+    "Ultralytics YOLO11 code and weights are licensed under AGPL-3.0 unless a separate Ultralytics enterprise license applies."
+  ],
+  "training": {
+    "base_model": "yolo11s.pt",
+    "epochs": 50,
+    "imgsz": 960,
+    "batch": 16,
+    "fraction": 1.0,
+    "lr0": 0.001,
+    "git_sha": null,
+    "git_dirty": false,
+    "ultralytics_version": "8.4.224",
+    "hardware": {
+      "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+      "python": "3.13.16",
+      "cpu_count": 4,
+      "torch": "2.11.0+cu130",
+      "cuda_available": true,
+      "gpus": [
+        "Tesla T4",
+        "Tesla T4"
+      ]
+    },
+    "started_at_utc": "2026-12-01T16:47:52+00:00",
+    "duration_sec": 6220.3
+  },
+  "data": {
+    "dataset": "VisDrone2019-DET",
+    "data_manifest_sha256": "9d06e3c4b296df80778407d4bd576d25a6ea552440b29a4cc9604ab09d8b8653",
+    "splits": {
+      "train": {
+        "images": 6471,
+        "boxes": 343204
+      },
+      "val": {
+        "images": 548,
+        "boxes": 38759
+      },
+      "test-dev": {
+        "images": 1610,
+        "boxes": 75102
+      }
+    }
+  },
+  "evaluation": {
+    "split": "test-dev",
+    "split_note": null,
+    "n_images": 1610,
+    "map50": 0.371918,
+    "map50_95": 0.217801,
+    "bootstrap_ci": {
+      "n_resamples": 1000,
+      "seed": 42,
+      "level": 0.95,
+      "map50": {
+        "lo": 0.3606,
+        "hi": 0.385196
+      },
+      "map50_95": {
+        "lo": 0.210631,
+        "hi": 0.226687
+      }
+    },
+    "operating_point": {
+      "conf_threshold": 0.24,
+      "precision": 0.687522,
+      "recall": 0.521624,
+      "f1": 0.593192,
+      "n_predictions": 56980,
+      "n_tp": 39175,
+      "n_gt": 75102,
+      "selected_on": "val",
+      "val_precision": 0.73424,
+      "val_recall": 0.600402,
+      "val_f1": 0.660611,
+      "degenerate_selection": false
+    },
+    "ece_calibrated": 0.039651,
+    "ece_raw": 0.060301
+  },
+  "reports": [
+    "final.json",
+    "baselines.json",
+    "calibration.json",
+    "robustness.json"
+  ]
+}

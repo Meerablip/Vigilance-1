@@ -16,7 +16,8 @@ from app.core.security import (
     generate_qr_base64, 
     verify_totp_code
 )
-from app.models.entities import User, InviteToken, AuditLog
+from app.models.entities import User, InviteToken
+from app.services.audit_chain import append_audit_entry
 
 router = APIRouter(prefix="/auth", tags=["Authentication & MFA"])
 
@@ -132,16 +133,14 @@ def bootstrap_complete(req: BootstrapCompleteRequest, db: Session = Depends(get_
     db.add(root_user)
 
     # Log bootstrap in immutable audit chain
-    audit = AuditLog(
-        id=f"AUD-{uuid.uuid4().hex[:8].upper()}",
+    append_audit_entry(
+        db,
         user_identity=f"{req.officer_name} ({req.email})",
         action="ROOT_ADMINISTRATOR_INITIALIZED",
         resource_type="User",
         resource_id=user_id,
         details="VIGILANCE Root Officer account created with mandatory Google Authenticator MFA enrollment.",
-        entry_hash=uuid.uuid4().hex
     )
-    db.add(audit)
     db.commit()
 
     token = create_access_token({"sub": root_user.id, "email": root_user.email, "role": root_user.role})
@@ -236,16 +235,14 @@ def create_invite(req: CreateInviteRequest, db: Session = Depends(get_db)):
     )
     db.add(invite)
 
-    audit = AuditLog(
-        id=f"AUD-{uuid.uuid4().hex[:8].upper()}",
+    append_audit_entry(
+        db,
         user_identity="COMMANDER",
         action="INVITE_TOKEN_ISSUED",
         resource_type="InviteToken",
         resource_id=invite.id,
         details=f"Generated invite link for role: {req.role}, sector: {req.sector}, valid for {req.expiry_hours}h.",
-        entry_hash=uuid.uuid4().hex
     )
-    db.add(audit)
     db.commit()
 
     return {
@@ -319,16 +316,14 @@ def register_invite(req: RegisterInviteRequest, db: Session = Depends(get_db)):
     invite.is_used = True
     invite.used_by_email = new_user.email
 
-    audit = AuditLog(
-        id=f"AUD-{uuid.uuid4().hex[:8].upper()}",
+    append_audit_entry(
+        db,
         user_identity=new_user.email,
         action="USER_REGISTERED_VIA_INVITE",
         resource_type="User",
         resource_id=user_id,
         details=f"Onboarded via token {invite.id}. Role assigned: {invite.role}, Sector: {invite.sector}.",
-        entry_hash=uuid.uuid4().hex
     )
-    db.add(audit)
     db.commit()
 
     token = create_access_token({"sub": new_user.id, "email": new_user.email, "role": new_user.role})

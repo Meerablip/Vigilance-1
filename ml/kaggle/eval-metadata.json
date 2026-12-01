@@ -1,0 +1,10 @@
+{
+  "id": "gajananbarve/vigil-visdrone-eval",
+  "title": "Vigil VisDrone Eval",
+  "code_file": "kaggle_eval_publish.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true
+}

@@ -1,0 +1,312 @@
+{
+  "schema": 1,
+  "generated_at_utc": "2026-12-01T20:43:36+00:00",
+  "smoke": false,
+  "git_sha": null,
+  "split": "test-dev",
+  "split_note": null,
+  "n_images": 1610,
+  "imgsz": 960,
+  "eval": {
+    "conf_floor": 0.001,
+    "nms_iou": 0.45,
+    "max_det": 300,
+    "preprocess": "Square letterbox, pad value 114, bilinear resize, RGB/255",
+    "ap": "COCO-style greedy matching; AP = mean precision envelope at 101 recall thresholds; mean over classes with ground truth",
+    "iou_thresholds": [
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8,
+      0.85,
+      0.9,
+      0.95
+    ],
+    "size_bucket_bounds_px2": {
+      "small": [
+        0.0,
+        1024.0
+      ],
+      "medium": [
+        1024.0,
+        9216.0
+      ],
+      "large": [
+        9216.0,
+        null
+      ]
+    },
+    "seed": 42
+  },
+  "onnx": {
+    "file": "best.onnx",
+    "sha256": "c4737dbd42f08c3b8845c8f8aeb66d7e0b00047feb55076b2a49ead979d098dd",
+    "metrics": {
+      "n_images": 1610,
+      "n_gt": 75102,
+      "n_predictions": 340665,
+      "map50": 0.371918,
+      "map50_95": 0.217801,
+      "per_class_ap50": {
+        "pedestrian": 0.379571,
+        "people": 0.198847,
+        "bicycle": 0.153329,
+        "car": 0.770577,
+        "van": 0.341726,
+        "truck": 0.469938,
+        "tricycle": 0.241571,
+        "awning-tricycle": 0.174912,
+        "bus": 0.578468,
+        "motor": 0.410242
+      },
+      "size_buckets": {
+        "small": {
+          "map50": 0.246687,
+          "n_gt": 50837
+        },
+        "medium": {
+          "map50": 0.533058,
+          "n_gt": 21856
+        },
+        "large": {
+          "map50": 0.596776,
+          "n_gt": 2409
+        }
+      },
+      "bootstrap_ci": {
+        "n_resamples": 1000,
+        "seed": 42,
+        "level": 0.95,
+        "map50": {
+          "lo": 0.3606,
+          "hi": 0.385196
+        },
+        "map50_95": {
+          "lo": 0.210631,
+          "hi": 0.226687
+        }
+      }
+    },
+    "operating_point": {
+      "conf_threshold": 0.24,
+      "precision": 0.687522,
+      "recall": 0.521624,
+      "f1": 0.593192,
+      "n_predictions": 56980,
+      "n_tp": 39175,
+      "n_gt": 75102,
+      "selected_on": "val",
+      "val_precision": 0.73424,
+      "val_recall": 0.600402,
+      "val_f1": 0.660611,
+      "degenerate_selection": false
+    },
+    "calibration": {
+      "min_raw_conf": 0.05,
+      "n_predictions": 102202,
+      "ece_raw": 0.060301,
+      "ece_calibrated": 0.039651,
+      "reliability_raw": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "n": 21654,
+          "mean_conf": 0.071295,
+          "accuracy": 0.079293
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "n": 18900,
+          "mean_conf": 0.14368,
+          "accuracy": 0.15672
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "n": 10439,
+          "mean_conf": 0.246822,
+          "accuracy": 0.285372
+        },
+        {
+          "lo": 0.3,
+          "hi": 0.4,
+          "n": 8006,
+          "mean_conf": 0.34915,
+          "accuracy": 0.430177
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "n": 7463,
+          "mean_conf": 0.449307,
+          "accuracy": 0.553665
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "n": 7089,
+          "mean_conf": 0.550114,
+          "accuracy": 0.680914
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.7,
+          "n": 7418,
+          "mean_conf": 0.651094,
+          "accuracy": 0.776894
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.8,
+          "n": 9447,
+          "mean_conf": 0.753998,
+          "accuracy": 0.853922
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "n": 10878,
+          "mean_conf": 0.845066,
+          "accuracy": 0.941074
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "n": 908,
+          "mean_conf": 0.910252,
+          "accuracy": 0.981278
+        }
+      ],
+      "reliability_calibrated": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "n": 17382,
+          "mean_conf": 0.072225,
+          "accuracy": 0.07387
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "n": 16847,
+          "mean_conf": 0.137818,
+          "accuracy": 0.130112
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "n": 8386,
+          "mean_conf": 0.239555,
+          "accuracy": 0.200811
+        },
+        {
+          "lo": 0.3,
+          "hi": 0.4,
+          "n": 7346,
+          "mean_conf": 0.346949,
+          "accuracy": 0.287503
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "n": 5382,
+          "mean_conf": 0.441926,
+          "accuracy": 0.397808
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "n": 4947,
+          "mean_conf": 0.540796,
+          "accuracy": 0.47079
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.7,
+          "n": 6025,
+          "mean_conf": 0.647189,
+          "accuracy": 0.563983
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.8,
+          "n": 6462,
+          "mean_conf": 0.75957,
+          "accuracy": 0.674714
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "n": 10282,
+          "mean_conf": 0.86741,
+          "accuracy": 0.781657
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "n": 19143,
+          "mean_conf": 0.945475,
+          "accuracy": 0.913232
+        }
+      ],
+      "fitted_on": "val",
+      "out_of_sample": true
+    }
+  },
+  "pt": {
+    "file": "best.pt",
+    "sha256": "9f841938c061439d2993d9ba8239fd6a89bf4b625dbd1b046999d91b06d704e5",
+    "metrics": {
+      "map50": 0.371918,
+      "map50_95": 0.217801
+    }
+  },
+  "parity": {
+    "pt_map50": 0.371918,
+    "onnx_map50": 0.371918,
+    "pt_map50_95": 0.217801,
+    "onnx_map50_95": 0.217801,
+    "abs_diff_map50": 0.0,
+    "tolerance": 0.005,
+    "ok": true,
+    "allow_parity_drift": false
+  },
+  "latency": {
+    "threads": 2,
+    "provider": "CPUExecutionProvider",
+    "input_hw": [
+      960,
+      960
+    ],
+    "warmup": 10,
+    "runs": 100,
+    "n_distinct_images": 16,
+    "p50_ms": 289.834875,
+    "p95_ms": 311.591661,
+    "mean_ms": 292.883909,
+    "e2e_p50_ms": 298.672139,
+    "e2e_p95_ms": 320.152428,
+    "ort_version": "1.32.0",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cpu_count": 4
+  },
+  "test_guard": {
+    "status": "first_look",
+    "path": "/kaggle/working/work/ml/reports/test_touched.json"
+  },
+  "environment": {
+    "python": "3.13.16",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu_count": 4,
+    "numpy": "2.1.3",
+    "opencv": "4.14.0",
+    "onnxruntime": "1.32.0",
+    "torch": "2.11.0+cu130",
+    "ultralytics": "8.4.224"
+  }
+}

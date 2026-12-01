@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.models.entities import AuthorizationRecord, Incident, AuditLog, ConnectedMessage
+from app.models.entities import AuthorizationRecord, Incident, ConnectedMessage
+from app.services.audit_chain import append_audit_entry
 
 router = APIRouter(prefix="/authorizations", tags=["HITL Authorization Queue"])
 
@@ -134,16 +135,14 @@ def submit_authorization_decision(auth_id: str, req: DecisionActionRequest, db: 
         incident.decision_reason += f" (Dual-authorized by {req.second_reviewer_identity})"
 
     # Log in immutable audit log
-    audit = AuditLog(
-        id=f"AUD-{uuid.uuid4().hex[:8].upper()}",
+    append_audit_entry(
+        db,
         user_identity=req.reviewer_identity,
         action=f"HITL_DECISION_{req.decision.upper()}",
         resource_type="AuthorizationRecord",
         resource_id=auth.id,
         details=f"Decision: {req.decision} for Incident {auth.incident_id}. Justification: {req.reason.strip()}" + (f" | Dual-Officer: {req.second_reviewer_identity}" if req.second_reviewer_identity else ""),
-        entry_hash=uuid.uuid4().hex
     )
-    db.add(audit)
     db.commit()
 
     return {

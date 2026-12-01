@@ -1,0 +1,1897 @@
+{
+  "components": {
+    "schemas": {
+      "AuditEntryOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "entry_hash": {
+            "title": "Entry Hash",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "previous_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Hash"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Id"
+          },
+          "resource_type": {
+            "title": "Resource Type",
+            "type": "string"
+          },
+          "timestamp": {
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "user_identity": {
+            "title": "User Identity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "timestamp",
+          "user_identity",
+          "action",
+          "resource_type",
+          "resource_id",
+          "details",
+          "previous_hash",
+          "entry_hash"
+        ],
+        "title": "AuditEntryOut",
+        "type": "object"
+      },
+      "AuditPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEntryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "AuditPage",
+        "type": "object"
+      },
+      "AuditVerifyOut": {
+        "properties": {
+          "broken_at_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broken At Id"
+          },
+          "broken_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broken Reason"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "head_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Hash"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "count",
+          "head_hash",
+          "broken_at_id",
+          "broken_reason"
+        ],
+        "title": "AuditVerifyOut",
+        "type": "object"
+      },
+      "BootstrapCompleteRequest": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "mfa_secret": {
+            "title": "Mfa Secret",
+            "type": "string"
+          },
+          "officer_name": {
+            "title": "Officer Name",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          },
+          "totp_code": {
+            "title": "Totp Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "officer_name",
+          "password",
+          "mfa_secret",
+          "totp_code"
+        ],
+        "title": "BootstrapCompleteRequest",
+        "type": "object"
+      },
+      "BootstrapInitResponse": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "mfa_secret": {
+            "title": "Mfa Secret",
+            "type": "string"
+          },
+          "officer_name": {
+            "title": "Officer Name",
+            "type": "string"
+          },
+          "qr_code_base64": {
+            "title": "Qr Code Base64",
+            "type": "string"
+          },
+          "totp_uri": {
+            "title": "Totp Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mfa_secret",
+          "qr_code_base64",
+          "totp_uri",
+          "email",
+          "officer_name"
+        ],
+        "title": "BootstrapInitResponse",
+        "type": "object"
+      },
+      "Citation": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "incident",
+              "audit",
+              "model_card"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "label"
+        ],
+        "title": "Citation",
+        "type": "object"
+      },
+      "CopilotQuery": {
+        "properties": {
+          "query": {
+            "description": "A slash command (/why, /incidents, /audit, /model, /health) or a short question",
+            "maxLength": 500,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "CopilotQuery",
+        "type": "object"
+      },
+      "CopilotResponse": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "command": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Command"
+          },
+          "grounded": {
+            "title": "Grounded",
+            "type": "boolean"
+          },
+          "mode": {
+            "const": "deterministic",
+            "title": "Mode",
+            "type": "string"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "supported_commands": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Supported Commands",
+            "type": "array"
+          }
+        },
+        "required": [
+          "query",
+          "mode",
+          "grounded",
+          "command",
+          "summary",
+          "blocks",
+          "citations",
+          "supported_commands"
+        ],
+        "title": "CopilotResponse",
+        "type": "object"
+      },
+      "CreateInviteRequest": {
+        "properties": {
+          "expiry_hours": {
+            "default": 24,
+            "title": "Expiry Hours",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "sector"
+        ],
+        "title": "CreateInviteRequest",
+        "type": "object"
+      },
+      "DecisionActionRequest": {
+        "properties": {
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "destination_system": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "Regional Defense QRF Ingest (Northern Command)",
+            "title": "Destination System"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reviewer_identity": {
+            "title": "Reviewer Identity",
+            "type": "string"
+          },
+          "second_reviewer_identity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Reviewer Identity"
+          },
+          "second_reviewer_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Reviewer Role"
+          }
+        },
+        "required": [
+          "decision",
+          "reason",
+          "reviewer_identity"
+        ],
+        "title": "DecisionActionRequest",
+        "type": "object"
+      },
+      "EvaluateThreatRequest": {
+        "properties": {
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "string"
+          },
+          "sensor_disagreement": {
+            "default": false,
+            "title": "Sensor Disagreement",
+            "type": "boolean"
+          },
+          "sensors_contributing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sensors Contributing",
+            "type": "array"
+          },
+          "source": {
+            "default": "operational",
+            "enum": [
+              "operational",
+              "demo"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "threat_level": {
+            "title": "Threat Level",
+            "type": "string"
+          }
+        },
+        "required": [
+          "threat_level",
+          "confidence",
+          "location_id",
+          "summary",
+          "description",
+          "sensors_contributing"
+        ],
+        "title": "EvaluateThreatRequest",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InviteValidationResponse": {
+        "properties": {
+          "message": {
+            "default": "Valid single-use invite token",
+            "title": "Message",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "role",
+          "sector"
+        ],
+        "title": "InviteValidationResponse",
+        "type": "object"
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "type": "object"
+      },
+      "ManualDispatchRequest": {
+        "properties": {
+          "destination_system": {
+            "title": "Destination System",
+            "type": "string"
+          },
+          "dispatched_by": {
+            "default": "Meera@defence.com",
+            "title": "Dispatched By",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "payload_summary": {
+            "title": "Payload Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incident_id",
+          "destination_system",
+          "payload_summary"
+        ],
+        "title": "ManualDispatchRequest",
+        "type": "object"
+      },
+      "PingRequest": {
+        "properties": {
+          "destination_system": {
+            "title": "Destination System",
+            "type": "string"
+          }
+        },
+        "required": [
+          "destination_system"
+        ],
+        "title": "PingRequest",
+        "type": "object"
+      },
+      "RegisterInviteRequest": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "invite_token": {
+            "title": "Invite Token",
+            "type": "string"
+          },
+          "mfa_secret": {
+            "title": "Mfa Secret",
+            "type": "string"
+          },
+          "officer_name": {
+            "title": "Officer Name",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          },
+          "totp_code": {
+            "title": "Totp Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invite_token",
+          "email",
+          "officer_name",
+          "password",
+          "mfa_secret",
+          "totp_code"
+        ],
+        "title": "RegisterInviteRequest",
+        "type": "object"
+      },
+      "SystemStatusResponse": {
+        "properties": {
+          "is_initialized": {
+            "title": "Is Initialized",
+            "type": "boolean"
+          },
+          "recommended_admin_email": {
+            "title": "Recommended Admin Email",
+            "type": "string"
+          },
+          "recommended_admin_name": {
+            "title": "Recommended Admin Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "is_initialized",
+          "recommended_admin_email",
+          "recommended_admin_name"
+        ],
+        "title": "SystemStatusResponse",
+        "type": "object"
+      },
+      "TriggerIncidentRequest": {
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percent (0-100), e.g. confidence_pct from /cv/detect",
+            "title": "Confidence"
+          },
+          "detection_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detection Summary"
+          },
+          "detections_count": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Number of detections driving the alert",
+            "title": "Detections Count"
+          },
+          "feed_id": {
+            "title": "Feed Id",
+            "type": "string"
+          },
+          "officer_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Officer Email"
+          },
+          "source": {
+            "default": "operational",
+            "description": "'demo' incidents are hidden from the default incident list",
+            "enum": [
+              "operational",
+              "demo"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "threat_level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "L1",
+                  "L2",
+                  "L3",
+                  "L4",
+                  "L5"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "If omitted, derived from detections_count",
+            "title": "Threat Level"
+          }
+        },
+        "required": [
+          "feed_id"
+        ],
+        "title": "TriggerIncidentRequest",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VerifyMFARequest": {
+        "properties": {
+          "temp_token": {
+            "title": "Temp Token",
+            "type": "string"
+          },
+          "totp_code": {
+            "title": "Totp Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "temp_token",
+          "totp_code"
+        ],
+        "title": "VerifyMFARequest",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "VIGILANCE Defense Fusion Platform",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/audit": {
+      "get": {
+        "description": "Audit entries, newest first, optionally filtered by exact `resource_id` and/or `action`.",
+        "operationId": "list_audit_entries_api_audit_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "resource_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Audit Entries",
+        "tags": [
+          "Audit Chain"
+        ]
+      }
+    },
+    "/api/audit/verify": {
+      "get": {
+        "description": "Recompute every SHA-256 and previous_hash link across the whole log.",
+        "operationId": "verify_chain_api_audit_verify_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditVerifyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Verify Chain",
+        "tags": [
+          "Audit Chain"
+        ]
+      }
+    },
+    "/api/auth/bootstrap-complete": {
+      "post": {
+        "operationId": "bootstrap_complete_api_auth_bootstrap_complete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BootstrapCompleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bootstrap Complete",
+        "tags": [
+          "Authentication & MFA"
+        ]
+      }
+    },
+    "/api/auth/bootstrap-init": {
+      "post": {
+        "operationId": "bootstrap_init_api_auth_bootstrap_init_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BootstrapInitResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Bootstrap Init",
+        "tags": [
+          "Authentication & MFA"
+        ]
+      }
+    },
+    "/api/auth/invite/create": {
+      "post": {
+        "operationId": "create_invite_api_auth_invite_create_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInviteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Invite",
+        "tags": [
+          "Authentication & MFA"
+        ]
+      }
+    },
+    "/api/auth/invite/mfa-init/{email}": {
+      "get": {
+        "operationId": "invite_mfa_init_api_auth_invite_mfa_init__email__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "email",
+            "required": true,
+            "schema": {
+              "title": "Email",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Invite Mfa Init",
+        "tags": [
+          "Authentication & MFA"
+        ]
+      }
+    },
+    "/api/auth/invite/register": {
+      "post": {
+        "operationId": "register_invite_api_auth_invite_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterInviteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Invite",
+        "tags": [
+          "Authentication & MFA"
+        ]
+      }
+    },
+    "/api/auth/invite/validate/{token}": {
+      "get": {
+        "operationId": "validate_invite_api_auth_invite_validate__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteValidationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Validate Invite",
+        "tags": [
+          "Authentication & MFA"
+        ]
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "login_api_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "Authentication & MFA"
+        ]
+      }
+    },
+    "/api/auth/system-status": {
+      "get": {
+        "operationId": "get_system_status_api_auth_system_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get System Status",
+        "tags": [
+          "Authentication & MFA"
+        ]
+      }
+    },
+    "/api/auth/verify-mfa": {
+      "post": {
+        "operationId": "verify_mfa_api_auth_verify_mfa_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyMFARequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Mfa",
+        "tags": [
+          "Authentication & MFA"
+        ]
+      }
+    },
+    "/api/authorizations/queue": {
+      "get": {
+        "description": "Returns priority-ranked pending authorization records joined with incident details.",
+        "operationId": "get_authorization_queue_api_authorizations_queue_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Authorization Queue",
+        "tags": [
+          "HITL Authorization Queue"
+        ]
+      }
+    },
+    "/api/authorizations/{auth_id}/decide": {
+      "post": {
+        "operationId": "submit_authorization_decision_api_authorizations__auth_id__decide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "auth_id",
+            "required": true,
+            "schema": {
+              "title": "Auth Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Authorization Decision",
+        "tags": [
+          "HITL Authorization Queue"
+        ]
+      }
+    },
+    "/api/connected-systems/dispatch": {
+      "post": {
+        "description": "Records a dispatch in the local message ledger and audit log with a simulated acknowledgement\n(fixed 142 ms). Nothing is transmitted to an external system.",
+        "operationId": "manual_dispatch_api_connected_systems_dispatch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualDispatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Manual Dispatch",
+        "tags": [
+          "Connected Military Systems & Dispatch"
+        ]
+      }
+    },
+    "/api/connected-systems/messages": {
+      "get": {
+        "description": "Returns the local message ledger (most recent 50). Acknowledgements are simulated; round-trip\ntime is the stored ack timestamp minus the creation timestamp (null if never acknowledged).",
+        "operationId": "get_message_ledger_api_connected_systems_messages_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Message Ledger",
+        "tags": [
+          "Connected Military Systems & Dispatch"
+        ]
+      }
+    },
+    "/api/connected-systems/ping": {
+      "post": {
+        "description": "Simulated handshake: always acknowledges with a fixed latency. No packet leaves this process.",
+        "operationId": "ping_system_api_connected_systems_ping_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ping System",
+        "tags": [
+          "Connected Military Systems & Dispatch"
+        ]
+      }
+    },
+    "/api/connected-systems/status": {
+      "get": {
+        "description": "Returns the simulated connectivity profile (status, latency, protocol labels) of the connected\nsystems. Static simulator data, not live telemetry; every entry carries `simulated: true`.",
+        "operationId": "get_connected_systems_status_api_connected_systems_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Connected Systems Status",
+        "tags": [
+          "Connected Military Systems & Dispatch"
+        ]
+      }
+    },
+    "/api/copilot/query": {
+      "post": {
+        "description": "Read-only, deterministic Operator Console. No LLM, no external calls, no database writes: answers are\nbuilt only from incidents, authorizations, the hash-chained audit log, the live model state and the\ncommitted model reports. Unanswerable questions return `grounded: false`; unknown ids are never invented.",
+        "operationId": "copilot_query_api_copilot_query_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopilotQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopilotResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopilotResponse"
+                }
+              }
+            },
+            "description": "/why for an incident id that does not exist"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Copilot Query",
+        "tags": [
+          "Operator Console (deterministic, read-only)"
+        ]
+      }
+    },
+    "/api/cv/detect": {
+      "post": {
+        "description": "Runs real Vigil ONNX inference on one image frame.\n\nAccepts EITHER `multipart/form-data` (`file`, `feed_id`, `tripwire_armed`, `conf_threshold`,\noptional `zone_polygon` JSON string) OR a JSON body\n`{\"image_b64\", \"feed_id\", \"tripwire_armed\", \"zone_polygon\", \"conf_threshold\"}`.\nUndecodable images return 400, invalid parameters 422, unavailable model 503. There is no\nsynthetic fallback.",
+        "operationId": "run_detection_api_cv_detect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "conf_threshold": {
+                    "default": 0.25,
+                    "maximum": 1.0,
+                    "minimum": 0.0,
+                    "title": "Conf Threshold",
+                    "type": "number"
+                  },
+                  "feed_id": {
+                    "default": "UPLOAD",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "title": "Feed Id",
+                    "type": "string"
+                  },
+                  "image_b64": {
+                    "description": "Base64 image (optionally a data: URL)",
+                    "minLength": 1,
+                    "title": "Image B64",
+                    "type": "string"
+                  },
+                  "tripwire_armed": {
+                    "default": true,
+                    "title": "Tripwire Armed",
+                    "type": "boolean"
+                  },
+                  "zone_polygon": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "items": {
+                            "type": "number"
+                          },
+                          "type": "array"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Restricted zone as normalized [[x, y], ...] (>= 3 points)",
+                    "title": "Zone Polygon"
+                  }
+                },
+                "required": [
+                  "image_b64"
+                ],
+                "title": "DetectJSONRequest",
+                "type": "object"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "conf_threshold": {
+                    "default": 0.25,
+                    "maximum": 1.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "feed_id": {
+                    "default": "UPLOAD",
+                    "type": "string"
+                  },
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "tripwire_armed": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "zone_polygon": {
+                    "description": "JSON-encoded [[x, y], ...]",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Run Detection",
+        "tags": [
+          "Computer Vision & Drone Detection"
+        ]
+      }
+    },
+    "/api/cv/feeds": {
+      "get": {
+        "description": "Static feed registry (descriptive metadata, not live telemetry), annotated with the assigned\nmodel (`HF_MODEL_REPO`) and whether it is valid for the feed's view. Vigil is aerial-only.",
+        "operationId": "get_tactical_feeds_api_cv_feeds_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Tactical Feeds",
+        "tags": [
+          "Computer Vision & Drone Detection"
+        ]
+      }
+    },
+    "/api/cv/status": {
+      "get": {
+        "description": "Live model-loader and ONNX detector state. Never triggers a model download or load.",
+        "operationId": "get_cv_status_api_cv_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Cv Status",
+        "tags": [
+          "Computer Vision & Drone Detection"
+        ]
+      }
+    },
+    "/api/cv/trigger-incident": {
+      "post": {
+        "description": "Converts a computer-vision alert into a VIGILANCE incident via the 5-tier Threat Policy Engine.\n\n`confidence` (percent) is used as supplied; if omitted the alert is treated as unverified and\nrouted to `fallback_held` (never auto-dispatched). `threat_level` is used as supplied or derived\nfrom `detections_count` (all counted as in-zone detections); an L3+ alert with zero detections\nis rejected.",
+        "operationId": "trigger_incident_from_cv_api_cv_trigger_incident_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerIncidentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trigger Incident From Cv",
+        "tags": [
+          "Computer Vision & Drone Detection"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "description": "Liveness + honest dependency state. Never triggers a model download or load.\n\n`audit_chain_valid` re-verifies only the newest QUICK_CHECK_TAIL entries (cheap enough for keep-alive\nprobes); GET /api/audit/verify checks the whole chain. It is null when the database is unreachable.",
+        "operationId": "health_check_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health Check"
+      }
+    },
+    "/api/incidents/": {
+      "get": {
+        "operationId": "list_incidents_api_incidents__get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "threat_level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Threat Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workflow_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workflow Status"
+            }
+          },
+          {
+            "description": "Also return source='demo' incidents (hidden by default)",
+            "in": "query",
+            "name": "include_demo",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also return source='demo' incidents (hidden by default)",
+              "title": "Include Demo",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Incidents",
+        "tags": [
+          "Threat Incidents"
+        ]
+      }
+    },
+    "/api/incidents/demo": {
+      "delete": {
+        "description": "Remove demo-tagged incidents only (all, or those older than `older_than_hours`).",
+        "operationId": "delete_demo_incidents_api_incidents_demo_delete",
+        "parameters": [
+          {
+            "description": "Only delete demo incidents older than this many hours",
+            "in": "query",
+            "name": "older_than_hours",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 8760,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only delete demo incidents older than this many hours",
+              "title": "Older Than Hours"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Demo Incidents",
+        "tags": [
+          "Threat Incidents"
+        ]
+      }
+    },
+    "/api/incidents/evaluate": {
+      "post": {
+        "operationId": "evaluate_and_create_incident_api_incidents_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateThreatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Evaluate And Create Incident",
+        "tags": [
+          "Threat Incidents"
+        ]
+      }
+    },
+    "/api/incidents/{incident_id}": {
+      "get": {
+        "operationId": "get_incident_api_incidents__incident_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Incident",
+        "tags": [
+          "Threat Incidents"
+        ]
+      }
+    },
+    "/api/model": {
+      "get": {
+        "description": "Model metadata, sha256 verification and calibration state (no load is triggered).",
+        "operationId": "model_info_api_model_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Model Info"
+      }
+    }
+  }
+}

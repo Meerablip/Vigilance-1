@@ -1,0 +1,91 @@
+{
+  "dataset": "VisDrone2019-DET",
+  "generated_at_utc": "2026-12-01T20:32:19+00:00",
+  "classes": [
+    "pedestrian",
+    "people",
+    "bicycle",
+    "car",
+    "van",
+    "truck",
+    "tricycle",
+    "awning-tricycle",
+    "bus",
+    "motor"
+  ],
+  "max_images": null,
+  "source_urls": {
+    "train": "https://github.com/ultralytics/assets/releases/download/v0.0.0/VisDrone2019-DET-train.zip",
+    "val": "https://github.com/ultralytics/assets/releases/download/v0.0.0/VisDrone2019-DET-val.zip",
+    "test-dev": "https://github.com/ultralytics/assets/releases/download/v0.0.0/VisDrone2019-DET-test-dev.zip"
+  },
+  "notice": "VisDrone is provided by the AISKYEYE team (Tianjin University) for non-commercial academic research. Models trained on it may inherit that restriction; verify the dataset terms before any commercial use.",
+  "splits": {
+    "train": {
+      "images": 6471,
+      "boxes": 343204,
+      "per_class": {
+        "pedestrian": 79337,
+        "people": 27059,
+        "bicycle": 10480,
+        "car": 144866,
+        "van": 24956,
+        "truck": 12875,
+        "tricycle": 4812,
+        "awning-tricycle": 3246,
+        "bus": 5926,
+        "motor": 29647
+      },
+      "dropped_class": 10345,
+      "dropped_area": 1,
+      "malformed_rows": 0,
+      "missing_annotations": 0,
+      "sha256_paths": "b4826b01b842c7012972853fd237906f3c453a404c67e611612c7e0f598af9d6",
+      "sha256_annotations": "0048da5d8df32f699fb7a8ec4650db6f5861aea5953e784f841a0b39162d1e9f"
+    },
+    "val": {
+      "images": 548,
+      "boxes": 38759,
+      "per_class": {
+        "pedestrian": 8844,
+        "people": 5125,
+        "bicycle": 1287,
+        "car": 14064,
+        "van": 1975,
+        "truck": 750,
+        "tricycle": 1045,
+        "awning-tricycle": 532,
+        "bus": 251,
+        "motor": 4886
+      },
+      "dropped_class": 1410,
+      "dropped_area": 0,
+      "malformed_rows": 0,
+      "missing_annotations": 0,
+      "sha256_paths": "3679ecdb7f661fd87d26d16501e118aa49855416333d84cc3781026ca144c961",
+      "sha256_annotations": "9e0236a2786c989a34e6742ede8ac9a0d17405da1ab8fec938167ebfa72ce8da"
+    },
+    "test-dev": {
+      "images": 1610,
+      "boxes": 75102,
+      "per_class": {
+        "pedestrian": 21006,
+        "people": 6376,
+        "bicycle": 1302,
+        "car": 28074,
+        "van": 5771,
+        "truck": 2659,
+        "tricycle": 530,
+        "awning-tricycle": 599,
+        "bus": 2940,
+        "motor": 5845
+      },
+      "dropped_class": 2445,
+      "dropped_area": 0,
+      "malformed_rows": 0,
+      "missing_annotations": 0,
+      "sha256_paths": "ddd7023299d9bec6a00ab7cf7dbd7d8e614613cbfdaf7ec1a7bbae6a01efdeeb",
+      "sha256_annotations": "9173ba0318cff1d76715675e3689a475bf1e7ef5243a1388dddd7f1b97bf0cd8"
+    }
+  }
+}

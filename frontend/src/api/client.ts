@@ -1,159 +1,237 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+import type {
+  AuditPage,
+  AuditVerifyOut,
+  AuthorizationItem,
+  BootstrapInitResponse,
+  ConnectedMessage,
+  ConnectedSystemItem,
+  CopilotResponse,
+  DecisionActionRequest,
+  DetectOptions,
+  DetectResponse,
+  EvaluateThreatRequest,
+  FeedRegistryItem,
+  HealthResponse,
+  IncidentOut,
+  InviteValidationResponse,
+  LooseResponse,
+  ManualDispatchRequest,
+  ModelInfoResponse,
+  SystemStatusResponse,
+  TriggerIncidentRequest
+} from '../types/api'
+import { getSession } from './session'
 
-export const apiClient = {
-  getToken: () => localStorage.getItem('vigilance_auth_token'),
-  setToken: (token: string) => localStorage.setItem('vigilance_auth_token', token),
-  clearToken: () => localStorage.removeItem('vigilance_auth_token'),
+const env = import.meta.env
+export const API_BASE_URL: string = String(env.VITE_API_URL || env.VITE_API_BASE || '/api').replace(/\/+$/, '')
 
-  async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    const token = this.getToken();
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      ...(options.headers as Record<string, string> || {}),
-    };
+export type ApiErrorKind = 'http' | 'non_json' | 'network'
 
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
+export class ApiError extends Error {
+  status: number
+  kind: ApiErrorKind
+  body: unknown
+
+  constructor(message: string, status: number, kind: ApiErrorKind, body?: unknown) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.kind = kind
+    this.body = body
+  }
+}
+
+/** True when the failure looks like the Space still waking behind the Vercel proxy. */
+export function isWakeSignal(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false
+  return error.kind === 'network' || error.kind === 'non_json' || [502, 503, 504].includes(error.status)
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message
+  return String(error)
+}
+
+function isAbort(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError'
+}
+
+type Query = Record<string, string | number | boolean | null | undefined>
+
+function queryString(query?: Query): string {
+  if (!query) return ''
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== '') params.set(key, String(value))
+  }
+  const text = params.toString()
+  return text ? `?${text}` : ''
+}
+
+/** FormData must keep the browser-generated multipart boundary, so Content-Type is never set for it. */
+export function buildHeaders(body: BodyInit | null | undefined, extra?: HeadersInit): Headers {
+  const headers = new Headers(extra)
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json')
+  if (typeof FormData !== 'undefined' && body instanceof FormData) {
+    headers.delete('Content-Type')
+  } else if (typeof body === 'string' && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+  const session = getSession()
+  if (session && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${session.token}`)
+  return headers
+}
+
+function detailOf(body: unknown, fallback: string): string {
+  if (body && typeof body === 'object' && 'detail' in body) {
+    const detail = (body as { detail: unknown }).detail
+    if (typeof detail === 'string') return detail
+    if (Array.isArray(detail)) {
+      return detail
+        .map((d) => (d && typeof d === 'object' && 'msg' in d ? String((d as { msg: unknown }).msg) : String(d)))
+        .join('; ')
     }
+  }
+  return fallback
+}
 
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      ...options,
-      headers,
-    });
+interface RequestOptions {
+  method?: string
+  query?: Query
+  json?: unknown
+  form?: FormData
+  signal?: AbortSignal
+}
 
-    if (!response.ok) {
-      let errorDetail = 'API Request failed';
-      try {
-        const errorData = await response.json();
-        errorDetail = errorData.detail || errorDetail;
-      } catch (e) {
-        /* empty */
-      }
-      throw new Error(errorDetail);
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const body: BodyInit | undefined =
+    options.form ?? (options.json !== undefined ? JSON.stringify(options.json) : undefined)
+  const method = options.method ?? (body === undefined ? 'GET' : 'POST')
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}${path}${queryString(options.query)}`, {
+      method,
+      headers: buildHeaders(body),
+      body,
+      signal: options.signal
+    })
+  } catch (error) {
+    if (isAbort(error)) throw error
+    throw new ApiError(errorMessage(error), 0, 'network')
+  }
+  const text = await response.text()
+  let parsed: unknown
+  let isJson = true
+  try {
+    parsed = text ? JSON.parse(text) : null
+  } catch {
+    isJson = false
+  }
+  if (!response.ok) {
+    const fallback = `${response.status} ${response.statusText || 'request failed'}`.trim()
+    throw new ApiError(isJson ? detailOf(parsed, fallback) : fallback, response.status, 'http', parsed ?? text)
+  }
+  if (!isJson) throw new ApiError('Response was not JSON', response.status, 'non_json', text.slice(0, 200))
+  return parsed as T
+}
+
+export interface IncidentFilters {
+  threat_level?: string
+  workflow_status?: string
+  include_demo?: boolean
+}
+
+export interface AuditFilters {
+  resource_id?: string
+  action?: string
+  limit?: number
+  offset?: number
+}
+
+export const api = {
+  health: (signal?: AbortSignal) => request<HealthResponse>('/health', { signal }),
+  model: (signal?: AbortSignal) => request<ModelInfoResponse>('/model', { signal }),
+
+  cvStatus: (signal?: AbortSignal) => request<LooseResponse>('/cv/status', { signal }),
+  cvFeeds: (signal?: AbortSignal) => request<FeedRegistryItem[]>('/cv/feeds', { signal }),
+  detect(image: Blob, options: DetectOptions, signal?: AbortSignal) {
+    const form = new FormData()
+    form.append('file', image, 'frame.jpg')
+    form.append('feed_id', options.feedId)
+    form.append('tripwire_armed', String(options.tripwireArmed))
+    form.append('conf_threshold', String(options.confThreshold))
+    if (options.zonePolygon && options.zonePolygon.length >= 3) {
+      form.append('zone_polygon', JSON.stringify(options.zonePolygon))
     }
-
-    return response.json();
+    return request<DetectResponse>('/cv/detect', { method: 'POST', form, signal })
   },
+  triggerIncident: (body: TriggerIncidentRequest, signal?: AbortSignal) =>
+    request<LooseResponse>('/cv/trigger-incident', { method: 'POST', json: body, signal }),
 
-  // Auth & MFA
-  checkSystemStatus: () => apiClient.request<{
-    is_initialized: boolean;
-    recommended_admin_email: string;
-    recommended_admin_name: string;
-  }>('/auth/system-status'),
+  incidents: (filters: IncidentFilters = {}, signal?: AbortSignal) =>
+    request<IncidentOut[]>('/incidents/', { query: { ...filters }, signal }),
+  incident: (id: string, signal?: AbortSignal) =>
+    request<IncidentOut>(`/incidents/${encodeURIComponent(id)}`, { signal }),
+  evaluate: (body: EvaluateThreatRequest, signal?: AbortSignal) =>
+    request<LooseResponse>('/incidents/evaluate', { method: 'POST', json: body, signal }),
+  deleteDemoIncidents: (olderThanHours?: number, signal?: AbortSignal) =>
+    request<LooseResponse>('/incidents/demo', {
+      method: 'DELETE',
+      query: { older_than_hours: olderThanHours },
+      signal
+    }),
 
-  bootstrapInit: () => apiClient.request<{
-    mfa_secret: string;
-    qr_code_base64: string;
-    totp_uri: string;
-    email: string;
-    officer_name: string;
-  }>('/auth/bootstrap-init', { method: 'POST' }),
+  authorizationQueue: (signal?: AbortSignal) => request<AuthorizationItem[]>('/authorizations/queue', { signal }),
+  decide: (authId: string, body: DecisionActionRequest, signal?: AbortSignal) =>
+    request<LooseResponse>(`/authorizations/${encodeURIComponent(authId)}/decide`, {
+      method: 'POST',
+      json: body,
+      signal
+    }),
 
-  bootstrapComplete: (data: {
-    email: string;
-    officer_name: string;
-    password: string;
-    mfa_secret: string;
-    totp_code: string;
-  }) => apiClient.request<{
-    message: string;
-    access_token: string;
-    user: any;
-  }>('/auth/bootstrap-complete', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  }),
+  audit: (filters: AuditFilters = {}, signal?: AbortSignal) =>
+    request<AuditPage>('/audit', { query: { ...filters }, signal }),
+  auditVerify: (signal?: AbortSignal) => request<AuditVerifyOut>('/audit/verify', { signal }),
 
-  login: (data: { email: string; password: string }) => apiClient.request<{
-    mfa_required: boolean;
-    temp_token: string;
-    email: string;
-    officer_name: string;
-  }>('/auth/login', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  }),
+  connectedStatus: (signal?: AbortSignal) => request<ConnectedSystemItem[]>('/connected-systems/status', { signal }),
+  connectedMessages: (signal?: AbortSignal) =>
+    request<ConnectedMessage[]>('/connected-systems/messages', { signal }),
+  connectedPing: (destination_system: string, signal?: AbortSignal) =>
+    request<LooseResponse>('/connected-systems/ping', { method: 'POST', json: { destination_system }, signal }),
+  connectedDispatch: (body: ManualDispatchRequest, signal?: AbortSignal) =>
+    request<LooseResponse>('/connected-systems/dispatch', { method: 'POST', json: body, signal }),
 
-  verifyMfa: (data: { temp_token: string; totp_code: string }) => apiClient.request<{
-    access_token: string;
-    user: any;
-  }>('/auth/verify-mfa', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  }),
+  copilot: (query: string, signal?: AbortSignal) =>
+    request<CopilotResponse>('/copilot/query', { method: 'POST', json: { query }, signal }),
 
-  createInvite: (data: { role: string; sector: string; expiry_hours: number }) => apiClient.request<{
-    invite_token: string;
-    role: string;
-    sector: string;
-    expires_at: string;
-  }>('/auth/invite/create', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  }),
-
-  validateInvite: (token: string) => apiClient.request<{
-    valid: boolean;
-    role: string;
-    sector: string;
-  }>(`/auth/invite/validate/${token}`),
-
-  getInviteMfaInit: (email: string) => apiClient.request<{
-    mfa_secret: string;
-    qr_code_base64: string;
-    totp_uri: string;
-  }>(`/auth/invite/mfa-init/${encodeURIComponent(email)}`),
-
-  registerInvite: (data: {
-    invite_token: string;
-    email: string;
-    officer_name: string;
-    password: string;
-    mfa_secret: string;
-    totp_code: string;
-  }) => apiClient.request<{
-    message: string;
-    access_token: string;
-    user: any;
-  }>('/auth/invite/register', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  }),
-
-  // Incidents & Authorization
-  getIncidents: () => apiClient.request<any[]>('/incidents/'),
-  getIncident: (incidentId: string) => apiClient.request<any>(`/incidents/${incidentId}`),
-  evaluateThreat: (data: {
-    threat_level: string;
-    confidence: number;
-    location_id: string;
-    summary: string;
-    description: string;
-    sensors_contributing: string[];
-    sensor_disagreement?: boolean;
-  }) => apiClient.request<any>('/incidents/evaluate', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  }),
-  getAuthorizationQueue: () => apiClient.request<any[]>('/authorizations/queue'),
-  submitDecision: (authId: string, data: { 
-    decision: string; 
-    reason: string; 
-    reviewer_identity: string;
-    second_reviewer_identity?: string;
-    second_reviewer_role?: string;
-    destination_system?: string;
-  }) => apiClient.request<any>(`/authorizations/${authId}/decide`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  }),
-
-  // Connected Systems & Defense Messaging
-  getConnectedSystemsStatus: () => apiClient.request<any[]>('/connected-systems/status'),
-  getConnectedMessages: () => apiClient.request<any[]>('/connected-systems/messages'),
-  pingConnectedSystem: (destination_system: string) => apiClient.request<any>('/connected-systems/ping', {
-    method: 'POST',
-    body: JSON.stringify({ destination_system }),
-  }),
-};
+  auth: {
+    systemStatus: (signal?: AbortSignal) => request<SystemStatusResponse>('/auth/system-status', { signal }),
+    bootstrapInit: (signal?: AbortSignal) =>
+      request<BootstrapInitResponse>('/auth/bootstrap-init', { method: 'POST', signal }),
+    bootstrapComplete: (body: {
+      email: string
+      officer_name: string
+      password: string
+      mfa_secret: string
+      totp_code: string
+    }) => request<LooseResponse>('/auth/bootstrap-complete', { method: 'POST', json: body }),
+    login: (body: { email: string; password: string }) =>
+      request<LooseResponse>('/auth/login', { method: 'POST', json: body }),
+    verifyMfa: (body: { temp_token: string; totp_code: string }) =>
+      request<LooseResponse>('/auth/verify-mfa', { method: 'POST', json: body }),
+    createInvite: (body: { role: string; sector: string; expiry_hours?: number }) =>
+      request<LooseResponse>('/auth/invite/create', { method: 'POST', json: body }),
+    validateInvite: (token: string) =>
+      request<InviteValidationResponse>(`/auth/invite/validate/${encodeURIComponent(token)}`),
+    inviteMfaInit: (email: string) =>
+      request<LooseResponse>(`/auth/invite/mfa-init/${encodeURIComponent(email)}`),
+    registerInvite: (body: {
+      invite_token: string
+      email: string
+      officer_name: string
+      password: string
+      mfa_secret: string
+      totp_code: string
+    }) => request<LooseResponse>('/auth/invite/register', { method: 'POST', json: body })
+  }
+}

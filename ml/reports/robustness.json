@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "generated_at_utc": "2026-12-01T20:47:34+00:00",
+  "smoke": false,
+  "split": "test-dev",
+  "split_note": null,
+  "onnx_sha256": "c4737dbd42f08c3b8845c8f8aeb66d7e0b00047feb55076b2a49ead979d098dd",
+  "n_images": 500,
+  "seed": 42,
+  "slice_sha256": "5278991976fd9d7db82694da81883f4867f4a55d4a7b16de8be2bd2f08e44447",
+  "conf_threshold": 0.24,
+  "n_gt": 24474,
+  "perturbations": [
+    {
+      "name": "clean",
+      "params": {},
+      "map50": 0.374503,
+      "map50_95": 0.220727,
+      "precision": 0.692159,
+      "recall": 0.510705,
+      "f1": 0.587746,
+      "delta_map50": 0.0,
+      "relative_map50_change_pct": 0.0
+    },
+    {
+      "name": "brightness_plus",
+      "params": {
+        "beta": 40
+      },
+      "map50": 0.357224,
+      "map50_95": 0.207656,
+      "precision": 0.690729,
+      "recall": 0.494974,
+      "f1": 0.576692,
+      "delta_map50": -0.017278,
+      "relative_map50_change_pct": -4.613683
+    },
+    {
+      "name": "brightness_minus",
+      "params": {
+        "beta": -40
+      },
+      "map50": 0.33052,
+      "map50_95": 0.18997,
+      "precision": 0.698672,
+      "recall": 0.451336,
+      "f1": 0.548406,
+      "delta_map50": -0.043983,
+      "relative_map50_change_pct": -11.744345
+    },
+    {
+      "name": "gaussian_noise",
+      "params": {
+        "sigma": 15.0
+      },
+      "map50": 0.26424,
+      "map50_95": 0.150626,
+      "precision": 0.741591,
+      "recall": 0.372068,
+      "f1": 0.495524,
+      "delta_map50": -0.110262,
+      "relative_map50_change_pct": -29.442344
+    },
+    {
+      "name": "gaussian_blur",
+      "params": {
+        "sigma": 2.0
+      },
+      "map50": 0.292003,
+      "map50_95": 0.172089,
+      "precision": 0.709684,
+      "recall": 0.39973,
+      "f1": 0.511409,
+      "delta_map50": -0.0825,
+      "relative_map50_change_pct": -22.029281
+    },
+    {
+      "name": "jpeg_q30",
+      "params": {
+        "quality": 30
+      },
+      "map50": 0.341822,
+      "map50_95": 0.197216,
+      "precision": 0.697019,
+      "recall": 0.470091,
+      "f1": 0.561493,
+      "delta_map50": -0.032681,
+      "relative_map50_change_pct": -8.726479
+    },
+    {
+      "name": "haze",
+      "params": {
+        "transmission": 0.55,
+        "airlight": 235.0
+      },
+      "map50": 0.310006,
+      "map50_95": 0.180639,
+      "precision": 0.708819,
+      "recall": 0.439732,
+      "f1": 0.542754,
+      "delta_map50": -0.064497,
+      "relative_map50_change_pct": -17.22193
+    },
+    {
+      "name": "downscale_0.5x",
+      "params": {
+        "factor": 0.5
+      },
+      "map50": 0.357474,
+      "map50_95": 0.211234,
+      "precision": 0.716245,
+      "recall": 0.47577,
+      "f1": 0.571751,
+      "delta_map50": -0.017029,
+      "relative_map50_change_pct": -4.547008
+    }
+  ],
+  "scope_notes": [
+    "Ground-level CCTV is out-of-distribution (OOD): the model is trained only on aerial VisDrone imagery and none of these perturbations simulate a ground camera's viewpoint, scale or occlusion patterns. Robustness here does NOT transfer to CCTV.",
+    "Perturbations are synthetic, single-factor and applied to test-dev images; real degradations combine.",
+    "Thermal, night-vision and maritime imagery are not covered."
+  ],
+  "ground_cctv_ood": true
+}

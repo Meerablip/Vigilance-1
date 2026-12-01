@@ -1,0 +1,31 @@
+# Docker patterns are anchored at the build-context root unless prefixed with **/
+
+# environments / dependencies
+**/.venv
+**/node_modules
+.git
+**/__pycache__
+**/*.pyc
+
+# data and training outputs; ml/ is excluded except ml/reports/*.json, which the read-only Operator Console cites
+datasets
+runs
+artifacts
+ml/*
+!ml/reports
+
+# secrets and local state
+**/.env*
+**/*.db
+**/*.sqlite3
+
+# model weights (fetched from the HF model repo at runtime, never baked into the image)
+**/*.pt
+**/*.onnx
+
+# build outputs, tests
+frontend/dist
+frontend/e2e
+frontend/test-results
+frontend/playwright-report
+tests

@@ -6,9 +6,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.models.entities import ConnectedMessage, Incident, AuditLog
+from app.models.entities import ConnectedMessage
+from app.services.audit_chain import append_audit_entry
 
 router = APIRouter(prefix="/connected-systems", tags=["Connected Military Systems & Dispatch"])
+
+# Every payload from this module is produced by a local deterministic simulator: no external
+# network is contacted and the latency / packet figures are fixed constants, not measurements.
+SIMULATION_TAG = {"simulated": True, "mode": "deterministic_simulator"}
 
 class PingRequest(BaseModel):
     destination_system: str
@@ -22,9 +27,10 @@ class ManualDispatchRequest(BaseModel):
 @router.get("/status")
 def get_connected_systems_status():
     """
-    Returns live connectivity status, latency, and encryption protocol for mock defense networks.
+    Returns the simulated connectivity profile (status, latency, protocol labels) of the connected
+    systems. Static simulator data, not live telemetry; every entry carries `simulated: true`.
     """
-    return [
+    systems = [
         {
             "id": "SYS-NET-01",
             "name": "Regional Defense HQ (Joint Ops Sector North)",
@@ -70,11 +76,13 @@ def get_connected_systems_status():
             "security": "Defense Secure Fiber"
         }
     ]
+    return [{**system, **SIMULATION_TAG} for system in systems]
 
 @router.get("/messages")
 def get_message_ledger(db: Session = Depends(get_db)):
     """
-    Returns chronological message packet receipts dispatched across connected networks.
+    Returns the local message ledger (most recent 50). Acknowledgements are simulated; round-trip
+    time is the stored ack timestamp minus the creation timestamp (null if never acknowledged).
     """
     messages = db.query(ConnectedMessage).order_by(ConnectedMessage.created_at.desc()).limit(50).all()
     output = []
@@ -93,27 +101,33 @@ def get_message_ledger(db: Session = Depends(get_db)):
             "payload": payload_data,
             "created_at": msg.created_at.isoformat(),
             "ack_received_at": msg.ack_received_at.isoformat() if msg.ack_received_at else None,
-            "round_trip_ms": 142.5
+            "round_trip_ms": (
+                round((msg.ack_received_at - msg.created_at).total_seconds() * 1000.0, 1)
+                if msg.ack_received_at and msg.created_at else None
+            ),
+            **SIMULATION_TAG,
         })
     return output
 
 @router.post("/ping")
 def ping_system(req: PingRequest):
     """
-    Simulates round-trip packet handshake to mock defense network.
+    Simulated handshake: always acknowledges with a fixed latency. No packet leaves this process.
     """
     return {
         "destination_system": req.destination_system,
         "status": "ACKNOWLEDGED",
         "latency_ms": 24.8,
         "handshake_hash": uuid.uuid4().hex[:16],
-        "timestamp": datetime.datetime.utcnow().isoformat()
+        "timestamp": datetime.datetime.utcnow().isoformat(),
+        **SIMULATION_TAG,
     }
 
 @router.post("/dispatch")
 def manual_dispatch(req: ManualDispatchRequest, db: Session = Depends(get_db)):
     """
-    Dispatches military instruction payload to connected network.
+    Records a dispatch in the local message ledger and audit log with a simulated acknowledgement
+    (fixed 142 ms). Nothing is transmitted to an external system.
     """
     now = datetime.datetime.utcnow()
     msg_id = f"MSG-{uuid.uuid4().hex[:8].upper()}"
@@ -122,8 +136,9 @@ def manual_dispatch(req: ManualDispatchRequest, db: Session = Depends(get_db)):
         "incident_id": req.incident_id,
         "dispatched_by": req.dispatched_by,
         "summary": req.payload_summary,
-        "protocol": "NATO-STANAG-5516 / Link-16",
-        "timestamp": now.isoformat()
+        "protocol": "NATO-STANAG-5516 / Link-16",  # label only; the transport is simulated
+        "timestamp": now.isoformat(),
+        **SIMULATION_TAG,
     })
 
     new_msg = ConnectedMessage(
@@ -138,16 +153,14 @@ def manual_dispatch(req: ManualDispatchRequest, db: Session = Depends(get_db)):
     db.add(new_msg)
 
     # Log in audit
-    audit = AuditLog(
-        id=f"AUD-{uuid.uuid4().hex[:8].upper()}",
+    append_audit_entry(
+        db,
         user_identity=req.dispatched_by,
         action="CONNECTED_SYSTEM_DISPATCH_TRANSMITTED",
         resource_type="ConnectedMessage",
         resource_id=msg_id,
         details=f"Dispatched message {msg_id} to {req.destination_system} for Incident {req.incident_id}.",
-        entry_hash=uuid.uuid4().hex
     )
-    db.add(audit)
     db.commit()
 
     return {
@@ -156,5 +169,6 @@ def manual_dispatch(req: ManualDispatchRequest, db: Session = Depends(get_db)):
         "destination_system": req.destination_system,
         "status": "acknowledged",
         "ack_received_at": new_msg.ack_received_at.isoformat(),
-        "round_trip_latency_ms": 142.0
+        "round_trip_latency_ms": 142.0,
+        **SIMULATION_TAG,
     }

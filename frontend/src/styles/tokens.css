@@ -1,0 +1,46 @@
+:root {
+  /* Surfaces */
+  --canvas: #0b0c0e;
+  --surface: #111317;
+  --raised: #171a20;
+  --hairline: #242830;
+  --hairline-strong: #323844;
+
+  /* Text */
+  --text: #d9dce2;
+  --text-dim: #9aa1ad;
+  --text-faint: #7b828e;
+
+  /* Status palette (subdued tactical, >=4.5:1 WCAG AA contrast) */
+  --active: #286043;
+  --l1: #64748b;
+  --l2: #34d399;
+  --l3: #d97706;
+  --l4: #ea580c;
+  --l5: #dc2626;
+
+  /* Spacing, 4px grid */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+
+  /* Shape */
+  --radius: 2px;
+  --border: 1px solid var(--hairline);
+
+  /* Type */
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --fs-micro: 11px;
+  --fs-ui: 12px;
+  --fs-body: 13px;
+  --fs-title: 14px;
+
+  /* Layout */
+  --rail-w: 196px;
+  --strip-h: 36px;
+}
