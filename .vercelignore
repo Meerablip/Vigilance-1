@@ -1,0 +1,14 @@
+.venv/
+.git/
+backend/
+ml/
+tests/
+scripts/
+docs/
+requirements.txt
+Dockerfile
+SPACE_README.md
+frontend/node_modules/
+frontend/e2e/
+frontend/test-results/
+frontend/playwright-report/
