@@ -1,5 +1,5 @@
 import { setSession } from '../api/session'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactElement } from 'react'
 import GeofenceBreach from '../features/feeds/GeofenceBreach'
@@ -9,7 +9,6 @@ import type { BackendStatus } from '../hooks/useBackendStatus'
 import type { AuthorizationItem, DetectResponse } from '../types/api'
 import AuthorizationView from '../views/AuthorizationView'
 import DemoView from '../views/DemoView'
-import RUN_JSON from '../../public/demo/run.json?raw'
 
 const READY: BackendStatus = {
   state: 'READY',
@@ -24,8 +23,6 @@ const READY: BackendStatus = {
 }
 
 const withBackend = (ui: ReactElement) => <BackendStatusContext.Provider value={READY}>{ui}</BackendStatusContext.Provider>
-
-const RECORDED = JSON.parse(RUN_JSON) as { runs: { incident: { incident_id: string }; frame: { name: string } }[] }
 
 const FEEDS = [{ id: 'UAV-FALCON-02', name: 'UAV Falcon-02', view: 'aerial', detector_applicable: true }]
 
@@ -48,7 +45,6 @@ beforeEach(() => {
       const path = new URL(String(input), 'http://localhost').pathname
       const method = init?.method ?? 'GET'
       calls.push({ method, path, body: typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body })
-      if (path === '/demo/run.json') return Promise.resolve(new Response(RUN_JSON, { status: 200 }))
       if (path === '/api/cv/feeds') return json(FEEDS)
       if (path === '/api/health') return json({ status: 'healthy', model_loaded: true, model_sha256_prefix: 'c4737dbd42f0' })
       if (path === '/api/cv/trigger-incident') return json({ incident_id: 'INC-2026-AAAAAA' })
@@ -65,93 +61,12 @@ afterEach(() => {
 })
 
 const apiCalls = () => calls.filter((c) => c.path.startsWith('/api/'))
-const key = (k: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(document.body, { key: k, ...init })
-
-describe('Demo view: recorded walkthrough', () => {
-  it('opens on the RECORDED tag and replays the saved run without touching the API', async () => {
-    render(withBackend(<DemoView />))
-    expect(await screen.findByTestId('recorded-tag')).toHaveTextContent('RECORDED')
-    expect(screen.getByTestId('demo-stage')).toBeInTheDocument()
-    expect(screen.getByTestId('demo-view')).toHaveAttribute('data-mode', 'recorded')
-
-    const frame = screen.getByTestId('demo-frame')
-    expect(frame).toHaveAttribute('data-crop', 'full')
-    expect(within(frame).getByRole('img')).toHaveAttribute('src', '/videos/visdrone_sample.jpg')
-    expect(screen.getByTestId('bbox-overlay')).toBeInTheDocument()
-    expect(screen.getByTestId('demo-detections')).toHaveTextContent('82 found, 25 stored and drawn')
-    expect(screen.getByTestId('step-indicator')).toHaveTextContent('Step 1 / 5')
-    expect(apiCalls()).toHaveLength(0)
-  })
-
-  it('steps through all five recorded runs: crop, level, outcome and recorded /why', async () => {
-    render(withBackend(<DemoView />))
-    await screen.findByTestId('recorded-tag')
-    const seen: Array<{ crop: string | null; level: string | null; outcome: string | null }> = []
-    for (let i = 0; i < 5; i++) {
-      expect(screen.getByTestId('step-indicator')).toHaveTextContent(`Step ${i + 1} / 5`)
-      seen.push({
-        crop: screen.getByTestId('demo-frame').getAttribute('data-crop'),
-        level: screen.getByTestId('route-level').textContent,
-        outcome: screen.getByTestId('route-outcome').getAttribute('data-outcome')
-      })
-      expect(screen.getByTestId('recorded-why')).toHaveTextContent(`/why ${RECORDED.runs[i].incident.incident_id}`)
-      if (i < 4) fireEvent.click(screen.getByTestId('step'))
-    }
-    expect(seen).toEqual([
-      { crop: 'full', level: 'L5', outcome: 'pending_authorization' },
-      { crop: 'tl', level: 'L5', outcome: 'pending_authorization' },
-      { crop: 'tr', level: 'L1', outcome: 'fallback_held' },
-      { crop: 'bl', level: 'L5', outcome: 'fallback_held' },
-      { crop: 'br', level: 'L2', outcome: 'automated_dispatched' }
-    ])
-    expect(screen.getByTestId('step')).toBeDisabled()
-    expect(screen.getByTestId('route-outcome')).toHaveTextContent('AUTOMATED DISPATCHED')
-    expect(screen.getByTestId('route-confidence')).toHaveTextContent('84.7% confidence')
-    expect(apiCalls()).toHaveLength(0)
-  })
-
-  it('drives the same player from the keyboard', async () => {
-    render(withBackend(<DemoView />))
-    await screen.findByTestId('recorded-tag')
-    key('ArrowRight')
-    key('ArrowRight')
-    expect(screen.getByTestId('step-indicator')).toHaveTextContent('Step 3 / 5')
-    key('2')
-    expect(screen.getByTestId('speed-2')).toHaveAttribute('aria-pressed', 'true')
-    key(' ')
-    expect(screen.getByTestId('autoplay')).toHaveAttribute('aria-pressed', 'true')
-    key('r')
-    expect(screen.getByTestId('step-indicator')).toHaveTextContent('Step 1 / 5')
-    expect(screen.getByTestId('autoplay')).toHaveAttribute('aria-pressed', 'false')
-  })
-
-  it('verifies the whole recorded chain in the browser and reports CHAIN VALID', async () => {
-    render(withBackend(<DemoView />))
-    await screen.findByTestId('recorded-tag')
-    expect(screen.queryByTestId('chain-verdict')).toBeNull()
-    fireEvent.click(screen.getByTestId('verify-chain'))
-    const verdict = await screen.findByTestId('chain-verdict')
-    expect(verdict).toHaveTextContent('CHAIN VALID')
-    expect(verdict).toHaveTextContent('5 entries')
-    expect(verdict).toHaveTextContent('identical to the recorded verdict')
-    expect(apiCalls()).toHaveLength(0)
-  })
-
-  it('shows a visible error, not placeholder data, when run.json cannot be loaded', async () => {
-    vi.mocked(fetch).mockImplementationOnce(() => json({ detail: 'gone' }, 404))
-    render(withBackend(<DemoView />))
-    expect(await screen.findByTestId('recording-error')).toHaveTextContent('Recorded run unavailable (404)')
-    expect(screen.queryByTestId('demo-frame')).toBeNull()
-  })
-})
 
 describe('Demo view: live aerial runner', () => {
-  it('mounts the aerial feed panel tagged LIVE and purges demo incidents with DELETE /api/incidents/demo', async () => {
+  it('opens on the tour launcher and the aerial feed panel tagged LIVE and purges demo incidents with DELETE /api/incidents/demo', async () => {
     render(withBackend(<DemoView />))
-    await screen.findByTestId('recorded-tag')
-    fireEvent.click(screen.getByTestId('mode-live'))
-    expect(screen.queryByTestId('recorded-tag')).toBeNull()
-    expect(screen.getByTestId('live-tag')).toHaveTextContent('LIVE')
+    expect(await screen.findByTestId('live-tag')).toHaveTextContent('LIVE')
+    expect(screen.getByTestId('tour-hero')).toBeInTheDocument()
     expect(screen.getByTestId('aerial-feed-panel')).toBeInTheDocument()
     expect(screen.getByTestId('live-notice')).toHaveTextContent('bundled drone footage')
 

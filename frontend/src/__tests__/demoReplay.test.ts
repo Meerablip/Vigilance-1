@@ -1,18 +1,14 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { canonicalPayload, GENESIS_HASH, verifyAuditChainBrowser } from '../features/demo/auditChain'
 import {
   allAuditEntries,
   cropOf,
   frameUrlOf,
-  INITIAL_PLAYER,
   parseRecording,
-  playerReducer,
   policyOf,
   routeLabel
 } from '../features/demo/replay'
-import type { DemoRecording, PlayerState } from '../features/demo/replay'
-import { STEP_MS, useDemoPlayer } from '../features/demo/useDemoPlayer'
+import type { DemoRecording } from '../features/demo/replay'
 import type { AuditEntryOut } from '../types/api'
 import RUN_JSON from '../../public/demo/run.json?raw'
 
@@ -23,7 +19,6 @@ const ENTRIES: AuditEntryOut[] = allAuditEntries(RECORDING)
 
 const clone = (entries: readonly AuditEntryOut[]): AuditEntryOut[] => entries.map((e) => ({ ...e }))
 const flip = (s: string): string => s.slice(0, -1) + (s.endsWith('0') ? '1' : '0')
-const loaded = (total: number): PlayerState => playerReducer(INITIAL_PLAYER, { type: 'load', total })
 
 describe('recorded run.json', () => {
   it('parses into the five recorded steps with the quadrant crops', () => {
@@ -49,160 +44,6 @@ describe('recorded run.json', () => {
     expect(first.rule).toBe('human_review')
     expect(first.thresholdPct).toBe(75)
     expect(first.explanation).toMatch(/needs human authorization/)
-  })
-})
-
-describe('player reducer', () => {
-  it('steps forward, clamps at the last step, and goes back, always pausing autoplay', () => {
-    let s = loaded(3)
-    expect(s).toMatchObject({ stepIndex: 0, playing: false, speed: 1, total: 3 })
-    s = playerReducer(s, { type: 'step' })
-    s = playerReducer(s, { type: 'step' })
-    s = playerReducer(s, { type: 'step' })
-    expect(s.stepIndex).toBe(2)
-    s = playerReducer(s, { type: 'back' })
-    expect(s.stepIndex).toBe(1)
-    s = playerReducer(s, { type: 'back' })
-    s = playerReducer(s, { type: 'back' })
-    expect(s.stepIndex).toBe(0)
-    s = playerReducer({ ...s, playing: true }, { type: 'step' })
-    expect(s).toMatchObject({ stepIndex: 1, playing: false })
-  })
-
-  it('autoplays tick by tick and stops by itself on the last step', () => {
-    let s = playerReducer(loaded(3), { type: 'toggle' })
-    expect(s.playing).toBe(true)
-    s = playerReducer(s, { type: 'tick' })
-    expect(s).toMatchObject({ stepIndex: 1, playing: true })
-    s = playerReducer(s, { type: 'tick' })
-    expect(s).toMatchObject({ stepIndex: 2, playing: false })
-    expect(playerReducer(s, { type: 'tick' })).toBe(s)
-  })
-
-  it('replays from the start when autoplay is toggled on at the end, and pauses when toggled again', () => {
-    let s: PlayerState = { ...loaded(3), stepIndex: 2 }
-    s = playerReducer(s, { type: 'toggle' })
-    expect(s).toMatchObject({ stepIndex: 0, playing: true })
-    s = playerReducer(s, { type: 'toggle' })
-    expect(s).toMatchObject({ stepIndex: 0, playing: false })
-  })
-
-  it('switches speed between 1x and 2x without touching position', () => {
-    let s: PlayerState = { ...loaded(3), stepIndex: 1, playing: true }
-    s = playerReducer(s, { type: 'speed', speed: 2 })
-    expect(s).toMatchObject({ speed: 2, stepIndex: 1, playing: true })
-    s = playerReducer(s, { type: 'speed', speed: 1 })
-    expect(s.speed).toBe(1)
-  })
-
-  it('restarts at step 0 paused and keeps the chosen speed', () => {
-    const s = playerReducer({ ...loaded(5), stepIndex: 4, playing: true, speed: 2 }, { type: 'restart' })
-    expect(s).toMatchObject({ stepIndex: 0, playing: false, speed: 2, total: 5 })
-  })
-
-  it('ignores toggle and step before a recording is loaded', () => {
-    expect(playerReducer(INITIAL_PLAYER, { type: 'toggle' })).toBe(INITIAL_PLAYER)
-    expect(playerReducer(INITIAL_PLAYER, { type: 'step' }).stepIndex).toBe(0)
-  })
-})
-
-describe('useDemoPlayer', () => {
-  beforeEach(() => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(new Response(JSON.stringify(RAW), { status: 200 })))
-    )
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
-    vi.unstubAllGlobals()
-  })
-
-  const key = (k: string, init: KeyboardEventInit = {}) => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...init })))
-
-  it('loads /demo/run.json (never the API) and starts at step 1', async () => {
-    const { result } = renderHook(() => useDemoPlayer(true))
-    expect(result.current.recording.status).toBe('loading')
-    await waitFor(() => expect(result.current.recording.status).toBe('ready'))
-    expect(vi.mocked(fetch).mock.calls[0][0]).toBe('/demo/run.json')
-    expect(result.current).toMatchObject({ stepIndex: 0, total: 5, playing: false, speed: 1 })
-    expect(result.current.run?.frame.name).toBe('visdrone_sample.jpg')
-  })
-
-  it('reports a failed load instead of inventing a run', async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(new Response('nope', { status: 404 }))
-    const { result } = renderHook(() => useDemoPlayer(true))
-    await waitFor(() => expect(result.current.recording.status).toBe('error'))
-    expect(result.current.run).toBeNull()
-  })
-
-  it('maps Space, arrows, 1, 2 and R to the player actions', async () => {
-    const { result } = renderHook(() => useDemoPlayer(true))
-    await waitFor(() => expect(result.current.total).toBe(5))
-
-    key('ArrowRight')
-    key('ArrowRight')
-    expect(result.current.stepIndex).toBe(2)
-    key('ArrowLeft')
-    expect(result.current.stepIndex).toBe(1)
-    key('2')
-    expect(result.current.speed).toBe(2)
-    key('1')
-    expect(result.current.speed).toBe(1)
-    key(' ')
-    expect(result.current.playing).toBe(true)
-    key(' ')
-    expect(result.current.playing).toBe(false)
-    key('R')
-    expect(result.current).toMatchObject({ stepIndex: 0, playing: false })
-    key('ArrowRight')
-    key('r')
-    expect(result.current.stepIndex).toBe(0)
-  })
-
-  it('advances on a timer scaled by speed and stops on the last step', async () => {
-    const { result } = renderHook(() => useDemoPlayer(true))
-    await waitFor(() => expect(result.current.total).toBe(5))
-    vi.useFakeTimers()
-
-    key(' ')
-    expect(result.current.playing).toBe(true)
-    act(() => void vi.advanceTimersByTime(STEP_MS - 1))
-    expect(result.current.stepIndex).toBe(0)
-    act(() => void vi.advanceTimersByTime(1))
-    expect(result.current.stepIndex).toBe(1)
-
-    key('2')
-    act(() => void vi.advanceTimersByTime(STEP_MS / 2))
-    expect(result.current.stepIndex).toBe(2)
-    // Each tick re-renders before the next timer is scheduled, so advance one 2x interval at a time.
-    act(() => void vi.advanceTimersByTime(STEP_MS / 2))
-    expect(result.current).toMatchObject({ stepIndex: 3, playing: true })
-    act(() => void vi.advanceTimersByTime(STEP_MS / 2))
-    expect(result.current).toMatchObject({ stepIndex: 4, playing: false })
-  })
-
-  it('ignores keys typed into a field, modified keys, and everything while disabled', async () => {
-    const { result, rerender } = renderHook(({ on }) => useDemoPlayer(on), { initialProps: { on: true } })
-    await waitFor(() => expect(result.current.total).toBe(5))
-
-    const input = document.createElement('input')
-    document.body.appendChild(input)
-    act(() => void input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })))
-    input.remove()
-    key('ArrowRight', { ctrlKey: true })
-    expect(result.current.stepIndex).toBe(0)
-
-    const button = document.createElement('button')
-    document.body.appendChild(button)
-    act(() => void button.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })))
-    button.remove()
-    expect(result.current.playing).toBe(false)
-
-    rerender({ on: false })
-    key('ArrowRight')
-    expect(result.current.stepIndex).toBe(0)
   })
 })
 

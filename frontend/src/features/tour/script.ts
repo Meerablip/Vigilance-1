@@ -80,8 +80,7 @@ export const SCENES: readonly Scene[] = [
     title: 'Operations',
     status: 'built',
     steps: [
-      { page: 'operations', target: 'tactical-map', title: 'Tactical map', body: 'Incidents come from the live database. Each marker sits at the registered position of the sensor that reported it.' },
-      { page: 'operations', actions: [{ play: 'feed-video' }], target: 'aerial-feed-panel', waitMs: 8000, autoMs: 16000, status: 'built', title: 'Drone footage, analysed live', body: 'Real drone video. Every frame goes to POST /api/cv/detect, boxes follow the objects, and a breach that persists raises an incident by itself.' }
+      { page: 'operations', target: 'tactical-map', title: 'Tactical map', body: 'Incidents come from the live database. Each marker sits at the registered position of the sensor that reported it.' }
     ]
   },
   {
@@ -89,10 +88,10 @@ export const SCENES: readonly Scene[] = [
     title: 'Detection',
     status: 'built',
     steps: [
-      { page: 'demo', actions: [{ click: 'mode-recorded' }], target: 'demo-frame', title: 'Recorded live run', body: 'Saved responses from the live Space. Boxes, tripwire and routing are replayed exactly, with no network needed.' },
-      { page: 'demo', actions: [{ click: 'step' }], target: 'demo-frame', title: 'Next frame', body: 'Each frame was sent to the real detector. The breach state comes from the tripwire polygon.' },
-      { page: 'demo', target: 'demo-frame-stats', title: 'Evidence per frame', body: 'Detection count, inference milliseconds, image SHA-256 and the pinned model SHA.' },
-      { page: 'demo', target: 'recorded-provenance', title: 'Provenance', body: 'The run states where, when and with which model it was recorded.' }
+      { page: 'operations', actions: [{ play: 'feed-video' }], target: 'feed-stage', waitMs: 8000, autoMs: 9000, title: 'Real drone footage', body: 'Real-time drone video with a restricted zone drawn on it. Every frame goes to POST /api/cv/detect and the boxes follow the objects.' },
+      { page: 'operations', target: 'feed-stats', title: 'Evidence per frame', body: 'Detections, model latency, the threat level the detector assigns and the pinned model it ran on.' },
+      { page: 'operations', target: 'geofence-panel', title: 'Tripwire', body: 'Objects inside the zone count as a breach. The zone is editable and the check runs on the server.' },
+      { page: 'operations', target: 'auto-outcome', waitMs: 25000, autoMs: 12000, title: 'Automatic outcome', body: 'A breach that persists for 3 of the last 5 frames raises an incident by itself and shows how the policy engine routed it.' }
     ]
   },
   {
@@ -111,7 +110,6 @@ export const SCENES: readonly Scene[] = [
     title: 'Policy engine',
     status: 'built',
     steps: [
-      { page: 'demo', target: 'routing-summary', title: 'ThreatPolicyEngine routing', body: 'Level, confidence, the rule applied and the threshold, for this exact frame.' },
       { stage: 'policy', beat: 0, title: 'The rules', body: 'Rules run in priority order: fallback first, then auto-dispatch for L1-L2, then human review for L3-L5.' },
       { stage: 'policy', beat: 1, title: 'A real incident through the tree', body: 'This token carries the recorded run\'s level and confidence.' },
       { stage: 'policy', beat: 2, status: 'built', title: 'Who sets sensor_disagreement?', body: 'The arbitrator computes it from the fused readings and the incident stores it. Fallback thresholds also differ per zone.' }
@@ -153,8 +151,8 @@ export const SCENES: readonly Scene[] = [
     title: 'Audit chain',
     status: 'built',
     steps: [
-      { page: 'demo', actions: [{ click: 'mode-recorded' }], target: 'recorded-audit', title: 'Hash-chained audit log', body: 'Each entry stores the previous entry\'s SHA-256.' },
-      { page: 'demo', actions: [{ click: 'verify-chain' }], target: 'chain-verdict', title: 'Verified in this browser', body: 'Every hash is re-derived with SubtleCrypto. It matches the server verdict.' },
+      { page: 'audit', target: 'audit-table', waitMs: 8000, title: 'Hash-chained audit log', body: 'Every routing decision, approval, dismissal, dispatch and sensor edit is an entry. Each entry stores the previous entry\'s SHA-256.' },
+      { page: 'audit', actions: [{ click: 'verify-chain' }], target: 'verify-result', waitMs: 8000, title: 'Verified by the server', body: 'The server re-derives every hash in the chain and reports the entry count and the head hash.' },
       { stage: 'audit', beat: 0, title: 'The chain', body: 'Real recorded entries. Each block links to the hash of the one before.' },
       { stage: 'audit', beat: 1, title: 'Tamper test', body: 'One character of a local copy is changed and re-verified. The chain breaks at that block.' }
     ]
@@ -210,14 +208,11 @@ export const SHAPE: readonly number[] = SCENES.map((s) => s.steps.length)
 /** Every testid the script spotlights or clicks; kept in sync by the script test. */
 export const KNOWN_TARGETS = [
   'tactical-map',
-  'aerial-feed-panel',
   'feed-video',
-  'mode-recorded',
-  'step',
-  'demo-frame',
-  'demo-frame-stats',
-  'recorded-provenance',
-  'routing-summary',
+  'feed-stage',
+  'feed-stats',
+  'geofence-panel',
+  'auto-outcome',
   'rail',
   'auth-queue',
   'auth-row',
@@ -225,9 +220,9 @@ export const KNOWN_TARGETS = [
   'decision-second',
   'simulated-banner',
   'cs-status',
-  'recorded-audit',
+  'audit-table',
   'verify-chain',
-  'chain-verdict',
+  'verify-result',
   'console-drawer',
   'model-sha-status',
   'health-panel',
