@@ -1,13 +1,56 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, errorMessage } from '../api/client'
 import { Empty, LevelBadge, Notice, Panel, ViewHeader } from '../components/ui'
 import { SECTORS } from '../config/sectors'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { fmtTs, parseSensors } from '../lib/format'
 import type { IncidentOut, LooseResponse } from '../types/api'
+import './sensors.css'
 
 const LEVELS = ['L1', 'L2', 'L3', 'L4', 'L5']
 const WORKFLOWS = ['automated_dispatched', 'fallback_held', 'pending_authorization']
+
+/** Replays the incident's recorded audit trail step by step (routing, decisions, dispatch). */
+function Timeline({ incidentId }: { incidentId: string }) {
+  const audit = useAsyncData((s) => api.audit({ limit: 200 }, s), `tl-${incidentId}`)
+  const entries = (audit.data?.items ?? []).filter((e) => e.resource_id === incidentId || (e.details ?? '').includes(incidentId)).reverse()
+  const [shown, setShown] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  useEffect(() => {
+    if (!playing) return
+    if (shown >= entries.length) {
+      setPlaying(false)
+      return
+    }
+    const t = setTimeout(() => setShown((n) => n + 1), 900)
+    return () => clearTimeout(t)
+  }, [playing, shown, entries.length])
+  return (
+    <Panel
+      title={`Timeline playback (${entries.length} audit entries)`}
+      testId="incident-timeline"
+      actions={
+        <>
+          <button type="button" className="btn btn--sm" onClick={() => { setShown(0); setPlaying(true) }} disabled={!entries.length}>Play</button>
+          <button type="button" className="btn btn--sm" onClick={() => { setPlaying(false); setShown(entries.length) }} disabled={!entries.length}>All</button>
+        </>
+      }
+    >
+      {!entries.length ? (
+        <Empty>{audit.loading ? 'Loading' : 'No audit entries found for this incident in the newest 200.'}</Empty>
+      ) : (
+        <ol className="sx-timeline">
+          {entries.map((e, n) => (
+            <li key={e.id} data-on={n < shown || (!playing && shown === 0)}>
+              <span className="mono">{fmtTs(e.timestamp)}</span> <strong className="mono">{e.action}</strong>
+              <div className="micro dim">{e.user_identity} · {e.details}</div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Panel>
+  )
+}
 
 function IncidentDetail({ summary }: { summary: IncidentOut }) {
   const detail = useAsyncData((s) => api.incident(summary.id, s), `inc-${summary.id}`)
@@ -36,6 +79,8 @@ function IncidentDetail({ summary }: { summary: IncidentOut }) {
         <dd className="mono">{parseSensors(i.sensors_contributing).join(', ') || '-'}</dd>
         <dt>Source</dt>
         <dd>{i.source}</dd>
+        <dt>Sensor disagreement</dt>
+        <dd data-testid="disagreement-flag">{i.sensor_disagreement ? 'YES (arbitrator flag stored)' : 'no'}</dd>
         <dt>Policy</dt>
         <dd className="mono">{i.policy_version}</dd>
         <dt>Created</dt>
@@ -48,6 +93,15 @@ function IncidentDetail({ summary }: { summary: IncidentOut }) {
         <dd>{i.decision_reason ?? '-'}</dd>
       </dl>
     </Panel>
+  )
+}
+
+function IncidentPanels({ summary }: { summary: IncidentOut }) {
+  return (
+    <div className="stack">
+      <IncidentDetail summary={summary} />
+      <Timeline incidentId={summary.id} />
+    </div>
   )
 }
 
@@ -235,7 +289,7 @@ export default function IncidentsView() {
           )}
         </Panel>
         <div className="stack">
-          {selected ? <IncidentDetail key={selected.id} summary={selected} /> : <Panel title="Incident detail"><Empty>Select an incident row to inspect it.</Empty></Panel>}
+          {selected ? <IncidentPanels key={selected.id} summary={selected} /> : <Panel title="Incident detail"><Empty>Select an incident row to inspect it.</Empty></Panel>}
           <PolicyTest onCreated={list.reload} />
         </div>
       </div>

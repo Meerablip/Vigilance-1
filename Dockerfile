@@ -42,7 +42,8 @@ USER user
 ENV HOME=/home/user \
     HF_HOME=/home/user/.cache/huggingface \
     FRONTEND_DIST_DIR=/app/frontend/dist \
-    VIGIL_PRELOAD_MODEL=1
+    VIGIL_PRELOAD_MODEL=1 \
+    DISPATCH_RECEIVER_URL=http://127.0.0.1:7860/api/connected-systems/receiver
 
 EXPOSE 7860
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "7860"]

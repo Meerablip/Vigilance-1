@@ -9,8 +9,8 @@ export const STATUS_LABEL: Record<BuildStatus, string> = {
 }
 
 export const STATUS_MEANING: Record<BuildStatus, string> = {
-  built: 'Running code. You will see it work live in this session.',
+  built: 'Running code in the API. You will see it work in this session.',
   partial: 'Running, but narrower than the design. The gap is named on screen.',
-  simulated: 'A deterministic stand-in. Nothing leaves the API process.',
+  simulated: 'The algorithm is real; the input is synthesised or replayed from a public dataset.',
   design: 'Specified and planned, not implemented. Shown as a concept illustration.'
 }

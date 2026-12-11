@@ -1,0 +1,28 @@
+.sx-agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin-bottom: var(--s3); }
+@media (max-width: 1100px) { .sx-agents { grid-template-columns: minmax(0, 1fr); } }
+.sx-bar { flex: 1; height: 8px; min-width: 60px; background: var(--hairline); }
+.sx-bar span { display: block; height: 100%; transition: width 0.5s ease; }
+.sx-phi { display: grid; grid-template-columns: 140px 1fr 48px; gap: var(--s2); align-items: center; }
+.sx-fused { gap: var(--s4); align-items: center; }
+.sx-big { font-size: 28px; color: var(--l4); }
+.sx-radar { width: 160px; height: 160px; image-rendering: pixelated; border: var(--border); }
+.sx-top { align-items: flex-start; gap: var(--s3); }
+.sx-t2 { width: 100%; height: 90px; background: #07090a; border: var(--border); }
+.sx-audio { width: 100%; height: 28px; }
+.sx-num { width: 80px; }
+.sx-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.sx-pad { padding: var(--s2) var(--s3); }
+.sx-bus { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow: auto; }
+.sx-bus__row { display: grid; grid-template-columns: 44px 130px 120px 1fr; gap: var(--s2); padding: 4px var(--s3); border-bottom: var(--border); animation: sx-in 0.4s ease both; }
+@keyframes sx-in { from { background: rgb(52 211 153 / 0.18); } }
+.sx-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s2); }
+.sx-step { padding: var(--s2) var(--s3); border: var(--border); background: var(--surface); }
+.sx-step[data-state='done'] { border-color: var(--l2); }
+.sx-step[data-state='ready'], .sx-step[data-state='available'] { border-color: var(--l3); }
+.sx-step[data-state='waiting'], .sx-step[data-state='manual'] { border-style: dashed; }
+.sx-sal { position: absolute; inset: 0; display: grid; pointer-events: none; }
+.sx-sal span { background: rgb(255 80 0); mix-blend-mode: screen; }
+.sx-timeline { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--hairline-strong); }
+.sx-timeline li { position: relative; padding: 4px 0 8px var(--s3); opacity: 0.35; transition: opacity 0.3s; }
+.sx-timeline li[data-on='true'] { opacity: 1; }
+.sx-timeline li::before { content: ''; position: absolute; left: -6px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--l2); }

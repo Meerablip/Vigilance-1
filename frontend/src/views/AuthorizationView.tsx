@@ -15,6 +15,20 @@ interface Feedback {
   needsSignIn?: boolean
 }
 
+/** Live countdown to the decision deadline computed by the server (created_at + 25/12/5 min by level). */
+function Countdown({ at, fallbackMin }: { at?: string; fallbackMin: number | null }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  if (!at) return <>{fallbackMin ?? '-'}</>
+  const left = Math.round((new Date(at).getTime() - now) / 1000)
+  const abs = Math.abs(left)
+  const text = `${left < 0 ? '-' : ''}${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, '0')}`
+  return <span data-testid="countdown" style={{ color: left < 0 ? 'var(--l5)' : left < 120 ? 'var(--l3)' : undefined }}>{left < 0 ? `OVERDUE ${text}` : text}</span>
+}
+
 export default function AuthorizationView() {
   const queue = useAsyncData((s) => api.authorizationQueue(s), 'auth-queue', { intervalMs: 15000 })
   const session = useOfficerSession()
@@ -58,8 +72,8 @@ export default function AuthorizationView() {
 
   const valid =
     reason.trim().length >= 3 &&
-    reviewerIdentity.trim().length > 0 &&
-    (!dual || (second.identity.trim() && second.role.trim() && second.identity.trim() !== reviewerIdentity.trim()))
+    !!session &&
+    (!dual || (second.identity.trim() && second.identity.trim() !== reviewerIdentity.trim()))
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -69,9 +83,8 @@ export default function AuthorizationView() {
       await api.decide(selected.auth_id, {
         decision: pending,
         reason: reason.trim(),
-        reviewer_identity: reviewerIdentity.trim(),
         second_reviewer_identity: dual ? second.identity.trim() : null,
-        second_reviewer_role: dual ? second.role.trim() : null
+        second_reviewer_totp: dual && second.role.trim() ? second.role.trim() : null
       })
       setFeedback({ tone: 'ok', text: `${selected.auth_id} ${pending}` })
       setPending(null)
@@ -100,6 +113,12 @@ export default function AuthorizationView() {
           </>
         }
       />
+      {!session && (
+        <Notice tone="warn" testId="signin-required">
+          Decisions are enforced server-side: sign in as an officer (Settings). Supervisor decides L3/L4 and every fallback, administrator
+          decides L5 with a second commander or administrator.
+        </Notice>
+      )}
       {feedback && (
         <Notice tone={feedback.tone} testId="auth-feedback">
           {feedback.text}
@@ -142,7 +161,7 @@ export default function AuthorizationView() {
                     </td>
                     <td className="r num">{r.confidence.toFixed(1)}</td>
                     <td>{r.required_role}</td>
-                    <td className="r num">{r.deadline_minutes_remaining ?? '-'}</td>
+                    <td className="r num"><Countdown at={r.deadline_at} fallbackMin={r.deadline_minutes_remaining} /></td>
                     <td className="mono">{fmtTs(r.created_at)}</td>
                     <td className="clip">{r.summary}</td>
                   </tr>
@@ -162,7 +181,7 @@ export default function AuthorizationView() {
                 APPROVE <kbd>A</kbd>
               </button>
               <button type="button" className="btn btn--danger" onClick={() => setPending('dismissed')}>
-                REJECT <kbd>R</kbd>
+                DISMISS <kbd>R</kbd>
               </button>
             </div>
           )}
@@ -171,7 +190,7 @@ export default function AuthorizationView() {
       {selected && pending && (
         <form className="confirm-bar" onSubmit={submit} data-testid="confirm-bar" aria-label="Confirm decision">
           <strong>
-            {pending === 'approved' ? 'APPROVE' : 'REJECT'} {selected.auth_id} ({selected.threat_level})
+            {pending === 'approved' ? 'APPROVE' : 'DISMISS'} {selected.auth_id} ({selected.threat_level})
           </strong>
           <label className="field">
             <span>Reason (required)</span>
@@ -184,17 +203,17 @@ export default function AuthorizationView() {
           {dual && (
             <>
               <label className="field">
-                <span>Second officer (L5)</span>
+                <span>Second officer email (commander or administrator)</span>
                 <input className="input" value={second.identity} onChange={(e) => setSecond((s) => ({ ...s, identity: e.target.value }))} data-testid="decision-second" />
               </label>
               <label className="field">
-                <span>Second officer role</span>
+                <span>Second officer authenticator code (if MFA is enrolled)</span>
                 <input className="input" value={second.role} onChange={(e) => setSecond((s) => ({ ...s, role: e.target.value }))} />
               </label>
             </>
           )}
           <button type="submit" className={`btn ${pending === 'approved' ? 'btn--primary' : 'btn--danger'}`} disabled={!valid || busy} data-testid="decision-confirm">
-            {busy ? 'SUBMITTING' : `CONFIRM ${pending === 'approved' ? 'APPROVE' : 'REJECT'}`}
+            {busy ? 'SUBMITTING' : `CONFIRM ${pending === 'approved' ? 'APPROVE' : 'DISMISS'}`}
           </button>
           <button type="button" className="btn" onClick={() => setPending(null)}>
             Cancel <kbd>Esc</kbd>

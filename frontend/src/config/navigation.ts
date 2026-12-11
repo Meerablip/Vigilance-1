@@ -2,6 +2,8 @@ import type { PageId } from '../types/api'
 
 export const PAGE_IDS = [
   'operations',
+  'sensors',
+  'intelligence',
   'incidents',
   'authorization',
   'audit',
@@ -22,6 +24,8 @@ export interface NavEntry {
 
 export const NAV: readonly NavEntry[] = [
   { id: 'operations', label: 'Operations', path: '/', key: 'o' },
+  { id: 'sensors', label: 'Sensors & Fusion', path: '/sensors', key: 'f' },
+  { id: 'intelligence', label: 'Intelligence', path: '/intelligence', key: 'n' },
   { id: 'incidents', label: 'Incidents', path: '/incidents', key: 'i' },
   { id: 'authorization', label: 'Authorization', path: '/authorization', key: 'a' },
   { id: 'audit', label: 'Audit', path: '/audit', key: 'u' },

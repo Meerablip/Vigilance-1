@@ -15,7 +15,7 @@ export interface RoleDef {
   id: RoleId
   title: string
   layer: string
-  /** built = exists in the backend as a stored role label (not enforced); design = not in the code at all. */
+  /** All eight roles exist in the backend and are enforced on decisions, invites, dispatch and sensor edits. */
   status: BuildStatus
   duty: string
   decides: string
@@ -32,16 +32,16 @@ export const ROLES: readonly RoleDef[] = [
     status: 'built',
     duty: 'Bootstraps the system, issues role-bound invites',
     decides: 'L5 sign-off (with a second officer)',
-    views: ['operations', 'incidents', 'authorization', 'audit', 'detection_lab', 'model_health', 'connected_systems', 'demo', 'settings']
+    views: ['operations', 'sensors', 'intelligence', 'incidents', 'authorization', 'audit', 'detection_lab', 'model_health', 'connected_systems', 'demo', 'settings']
   },
   {
     id: 'commander',
     title: 'Commander',
     layer: 'Command',
-    status: 'design',
+    status: 'built',
     duty: 'Owns the sector, second officer for L5',
     decides: 'Dual-officer L5 approval, escalations',
-    views: ['operations', 'incidents', 'authorization', 'audit']
+    views: ['operations', 'sensors', 'intelligence', 'incidents', 'authorization', 'audit']
   },
   {
     id: 'supervisor',
@@ -50,7 +50,7 @@ export const ROLES: readonly RoleDef[] = [
     status: 'built',
     duty: 'Runs the watch, clears the review queue',
     decides: 'L3/L4 approvals and every low-confidence fallback',
-    views: ['operations', 'incidents', 'authorization', 'audit', 'connected_systems']
+    views: ['operations', 'sensors', 'incidents', 'authorization', 'audit', 'connected_systems']
   },
   {
     id: 'operator',
@@ -59,7 +59,7 @@ export const ROLES: readonly RoleDef[] = [
     status: 'built',
     duty: 'Watches feeds and the map, raises incidents',
     decides: 'Raise or annotate, never approve',
-    views: ['operations', 'incidents', 'detection_lab']
+    views: ['operations', 'sensors', 'incidents', 'detection_lab']
   },
   {
     id: 'analyst',
@@ -68,7 +68,7 @@ export const ROLES: readonly RoleDef[] = [
     status: 'built',
     duty: 'Studies patterns, tunes zones and thresholds',
     decides: 'Recommends rule changes',
-    views: ['incidents', 'detection_lab', 'model_health', 'audit']
+    views: ['intelligence', 'sensors', 'incidents', 'detection_lab', 'model_health', 'audit']
   },
   {
     id: 'auditor',
@@ -83,7 +83,7 @@ export const ROLES: readonly RoleDef[] = [
     id: 'field_responder',
     title: 'Field Responder',
     layer: 'Field & Engineering',
-    status: 'design',
+    status: 'built',
     duty: 'Receives dispatch, acknowledges on scene',
     decides: 'Acknowledge or report back',
     views: ['operations', 'connected_systems']
@@ -92,10 +92,10 @@ export const ROLES: readonly RoleDef[] = [
     id: 'ml_engineer',
     title: 'ML / Systems Engineer',
     layer: 'Field & Engineering',
-    status: 'design',
+    status: 'built',
     duty: 'Owns models, retraining and SHA pins',
     decides: 'Promotes a model after evaluation',
-    views: ['model_health', 'detection_lab', 'settings']
+    views: ['model_health', 'intelligence', 'sensors', 'detection_lab', 'settings']
   }
 ]
 

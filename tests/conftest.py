@@ -79,3 +79,31 @@ def client():
 @pytest.fixture(scope="session")
 def sample_image_bytes() -> bytes:
     return SAMPLE_IMAGE.read_bytes()
+
+
+@pytest.fixture(scope="session")
+def officer(client):
+    """officer(role, name) -> Authorization headers for a real user row of that role (created once)."""
+    import uuid
+    from app.core.database import SessionLocal
+    from app.core.security import create_access_token, hash_password
+    from app.models.entities import User
+
+    cache = {}
+
+    def make(role: str = "supervisor", name: str = "Cmdr Test", email: str = None):
+        key = (role, name, email)
+        if key not in cache:
+            db = SessionLocal()
+            try:
+                user = User(id=f"USR-{uuid.uuid4().hex[:8]}", email=email or f"{role}.{uuid.uuid4().hex[:6]}@test.mil",
+                            officer_name=name, hashed_password=hash_password("x"), role=role)
+                db.add(user)
+                db.commit()
+                cache[key] = ({"Authorization": f"Bearer {create_access_token({'sub': user.id, 'role': role})}"}, user.email)
+            finally:
+                db.close()
+        return cache[key][0]
+
+    make.email = lambda role="supervisor", name="Cmdr Test", email=None: (make(role, name, email), cache[(role, name, email)][1])[1]
+    return make

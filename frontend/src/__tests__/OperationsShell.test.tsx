@@ -80,11 +80,11 @@ describe('Operations shell', () => {
     expect(screen.getByTestId('main')).toHaveAttribute('data-page', 'operations')
   })
 
-  it('renders the nine-view rail with shortcut hints and marks the active view', async () => {
+  it('renders the eleven-view rail with shortcut hints and marks the active view', async () => {
     render(<App />)
     const rail = screen.getByRole('navigation', { name: 'Primary' })
     const links = within(rail).getAllByRole('link')
-    expect(links).toHaveLength(9)
+    expect(links).toHaveLength(11)
     expect(links.map((l) => l.textContent)).toEqual(NAV.map((n) => `${n.label}g ${n.key}`))
     expect(screen.getByTestId('nav-operations')).toHaveAttribute('aria-current', 'page')
     await screen.findByTestId('operations-view')

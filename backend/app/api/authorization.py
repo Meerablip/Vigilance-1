@@ -5,18 +5,25 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from app.api.deps import current_officer
 from app.core.database import get_db
-from app.models.entities import AuthorizationRecord, Incident, ConnectedMessage
+from app.core.roles import SECOND_OFFICER, can_satisfy
+from app.core.security import verify_totp_code
+from app.models.entities import AuthorizationRecord, Incident, User
+from app.services import analytics, dispatch
 from app.services.audit_chain import append_audit_entry
+
+DEADLINE_MIN = {"L5": 5, "L4": 12}
 
 router = APIRouter(prefix="/authorizations", tags=["HITL Authorization Queue"])
 
 class DecisionActionRequest(BaseModel):
     decision: str # approved, dismissed, escalated, info_requested
     reason: str
-    reviewer_identity: str
-    second_reviewer_identity: Optional[str] = None
-    second_reviewer_role: Optional[str] = None
+    reviewer_identity: Optional[str] = None  # ignored: the reviewer is the signed-in officer
+    second_reviewer_identity: Optional[str] = None  # second officer's email (L5 approval)
+    second_reviewer_role: Optional[str] = None  # ignored: read from the second officer's account
+    second_reviewer_totp: Optional[str] = None  # required when the second officer has MFA enabled
     destination_system: Optional[str] = "Regional Defense QRF Ingest (Northern Command)"
 
 @router.get("/queue")
@@ -57,12 +64,22 @@ def get_authorization_queue(db: Session = Depends(get_db)):
             "decision_reason": inc.decision_reason,
             "policy_version": inc.policy_version,
             "created_at": auth.created_at.isoformat(),
-            "deadline_minutes_remaining": 12 if inc.threat_level == 'L4' else (5 if inc.threat_level == 'L5' else 25)
+            **_deadline(auth.created_at, inc.threat_level),
         })
     return output
 
+def _deadline(created_at, level):
+    minutes = DEADLINE_MIN.get(level, 25)
+    due = created_at + datetime.timedelta(minutes=minutes)
+    left = (due - datetime.datetime.utcnow()).total_seconds()
+    return {"deadline_minutes": minutes, "deadline_at": due.isoformat() + "Z",
+            "seconds_remaining": int(left), "overdue": left < 0,
+            "deadline_minutes_remaining": max(0, int(left // 60))}
+
+
 @router.post("/{auth_id}/decide")
-def submit_authorization_decision(auth_id: str, req: DecisionActionRequest, db: Session = Depends(get_db)):
+def submit_authorization_decision(auth_id: str, req: DecisionActionRequest, db: Session = Depends(get_db),
+                                  officer: User = Depends(current_officer)):
     auth = db.query(AuthorizationRecord).filter(AuthorizationRecord.id == auth_id).first()
     if not auth:
         raise HTTPException(status_code=404, detail="Authorization request not found.")
@@ -76,19 +93,31 @@ def submit_authorization_decision(auth_id: str, req: DecisionActionRequest, db: 
     incident = db.query(Incident).filter(Incident.id == auth.incident_id).first()
     if not incident:
         raise HTTPException(status_code=404, detail="Parent incident record not found.")
+    if auth.decision != "pending":
+        raise HTTPException(status_code=409, detail=f"Already decided: {auth.decision}.")
+    if not can_satisfy(officer.role, auth.required_role):
+        raise HTTPException(status.HTTP_403_FORBIDDEN,
+                            f"Role '{officer.role}' cannot decide this; it requires {auth.required_role} or above.")
+    reviewer = officer.officer_name or officer.email
+    second_name = None
 
-    # Two-Person Dual Authorization Rule for L5 Critical Threats
+    # Two-person rule for L5 approvals: a different, existing commander/administrator, MFA-verified if enrolled.
     if incident.threat_level == "L5" and req.decision == "approved":
-        if not req.second_reviewer_identity or len(req.second_reviewer_identity.strip()) < 3:
+        email = (req.second_reviewer_identity or "").strip().lower()
+        second = db.query(User).filter(User.email == email).first() if email else None
+        if not second or not second.is_active or second.id == officer.id or second.role not in SECOND_OFFICER:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Dual-Officer Protocol Enforced: Level 5 Critical threats require concurrent authorization from a Second Watch Officer / Joint Ops Commander."
+                detail="Dual-Officer Protocol: L5 approval needs a second, different officer with role commander or administrator (give their email)."
             )
+        if second.is_mfa_enabled and not verify_totp_code(second.mfa_secret, (req.second_reviewer_totp or "").strip()):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Dual-Officer Protocol: the second officer's authenticator code is invalid.")
+        second_name = second.officer_name or second.email
 
     now = datetime.datetime.utcnow()
     auth.decision = req.decision
     auth.reason = req.reason.strip()
-    auth.reviewer_id = req.reviewer_identity
+    auth.reviewer_id = reviewer
 
     # Update parent incident
     if req.decision == "approved":
@@ -96,52 +125,41 @@ def submit_authorization_decision(auth_id: str, req: DecisionActionRequest, db: 
         incident.workflow_status = "authorized_approved"
         incident.communication_status = "acknowledged"
 
-        # Dispatch military payload to connected defense network
+        # Deliver to the connected system and record the measured acknowledgement.
         dest = req.destination_system or "Regional Defense QRF Ingest (Northern Command)"
-        msg_id = f"MSG-{uuid.uuid4().hex[:8].upper()}"
-        payload = json.dumps({
+        dispatch.deliver(db, incident.id, dest, {
             "incident_id": incident.id,
             "threat_level": incident.threat_level,
-            "authorized_by": req.reviewer_identity,
-            "second_authorizer": req.second_reviewer_identity,
+            "authorized_by": reviewer,
+            "second_authorizer": second_name,
             "justification": req.reason.strip(),
             "target_system": dest,
-            "policy_rule": "VIGILANCE-DEMO-2.4: COMMANDER_DISPATCH_AUTHORIZED",
-            "timestamp": now.isoformat()
+            "policy_rule": f"{incident.policy_version}: COMMANDER_DISPATCH_AUTHORIZED",
+            "timestamp": now.isoformat(),
         })
-
-        connected_msg = ConnectedMessage(
-            id=msg_id,
-            incident_id=incident.id,
-            destination_system=dest,
-            payload=payload,
-            status="acknowledged",
-            ack_received_at=now + datetime.timedelta(milliseconds=138),
-            created_at=now
-        )
-        db.add(connected_msg)
 
     elif req.decision == "dismissed":
         incident.authorization_status = "rejected"
         incident.workflow_status = "authorized_dismissed"
+        analytics.label_dismissal(db, incident, req.reason.strip())
     elif req.decision == "escalated":
         incident.authorization_status = "escalated"
         incident.workflow_status = "escalated"
     elif req.decision == "info_requested":
         incident.workflow_status = "in_review"
 
-    incident.decision_reason = f"Decision by {req.reviewer_identity}: {req.reason.strip()}"
-    if req.second_reviewer_identity:
-        incident.decision_reason += f" (Dual-authorized by {req.second_reviewer_identity})"
+    incident.decision_reason = f"Decision by {reviewer} ({officer.role}): {req.reason.strip()}"
+    if second_name:
+        incident.decision_reason += f" (Dual-authorized by {second_name})"
 
     # Log in immutable audit log
     append_audit_entry(
         db,
-        user_identity=req.reviewer_identity,
+        user_identity=reviewer,
         action=f"HITL_DECISION_{req.decision.upper()}",
         resource_type="AuthorizationRecord",
         resource_id=auth.id,
-        details=f"Decision: {req.decision} for Incident {auth.incident_id}. Justification: {req.reason.strip()}" + (f" | Dual-Officer: {req.second_reviewer_identity}" if req.second_reviewer_identity else ""),
+        details=f"Decision: {req.decision} for Incident {auth.incident_id}. Justification: {req.reason.strip()}" + f" | Role: {officer.role}" + (f" | Dual-Officer: {second_name}" if second_name else ""),
     )
     db.commit()
 
@@ -153,5 +171,6 @@ def submit_authorization_decision(auth_id: str, req: DecisionActionRequest, db: 
         "threat_level": incident.threat_level,
         "decision": req.decision,
         "workflow_status": incident.workflow_status,
-        "dual_authorized": bool(req.second_reviewer_identity)
+        "reviewer": reviewer,
+        "dual_authorized": bool(second_name)
     }

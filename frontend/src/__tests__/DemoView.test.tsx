@@ -1,3 +1,4 @@
+import { setSession } from '../api/session'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactElement } from 'react'
@@ -219,10 +220,11 @@ const AUTH_ROW: AuthorizationItem = {
 }
 
 describe('Authorization decision value', () => {
-  it('sends the backend enum value dismissed (not rejected) for the reject action', async () => {
+  it('sends the backend enum value dismissed (not rejected) for the dismiss action', async () => {
+    setSession({ token: 't', email: 'officer@example.test', name: null, role: 'supervisor' })
     render(<AuthorizationView />)
     await screen.findByTestId('auth-selected')
-    fireEvent.click(screen.getByRole('button', { name: /REJECT/ }))
+    fireEvent.click(screen.getByRole('button', { name: /DISMISS/ }))
     fireEvent.change(screen.getByTestId('decision-reason'), { target: { value: 'Not a threat' } })
     fireEvent.change(screen.getByTestId('decision-reviewer'), { target: { value: 'officer@example.test' } })
     fireEvent.click(screen.getByTestId('decision-confirm'))

@@ -2,6 +2,8 @@
 
 export type PageId =
   | 'operations'
+  | 'sensors'
+  | 'intelligence'
   | 'incidents'
   | 'authorization'
   | 'audit'
@@ -153,6 +155,7 @@ export interface IncidentOut {
   communication_status: string | null
   decision_reason: string | null
   source: string
+  sensor_disagreement?: boolean
 }
 
 export interface AuthorizationItem {
@@ -172,6 +175,9 @@ export interface AuthorizationItem {
   policy_version: string
   created_at: string
   deadline_minutes_remaining: number | null
+  deadline_at?: string
+  seconds_remaining?: number
+  overdue?: boolean
 }
 
 export interface AuditEntryOut {
@@ -272,10 +278,11 @@ export type AuthDecision = 'approved' | 'dismissed' | 'escalated' | 'info_reques
 export interface DecisionActionRequest {
   decision: AuthDecision
   reason: string
-  reviewer_identity: string
+  reviewer_identity?: string
   destination_system?: string | null
   second_reviewer_identity?: string | null
   second_reviewer_role?: string | null
+  second_reviewer_totp?: string | null
 }
 
 export interface ManualDispatchRequest {
@@ -310,3 +317,91 @@ export interface InviteValidationResponse {
 export type LooseResponse = Record<string, unknown>
 
 export type BackendState = 'COLD' | 'WAKING' | 'LOADING_MODEL' | 'READY' | 'DEGRADED'
+
+export interface SensorOut {
+  id: string
+  name: string
+  sensor_type: string
+  modality: 'vision' | 'radar' | 'acoustic' | 'ground'
+  location_id: string | null
+  status: string
+  data_quality: number
+  lat: number | null
+  lng: number | null
+  last_heartbeat: string | null
+}
+
+export interface BusEvent {
+  offset: number
+  topic: string
+  ts: string
+  modality?: string
+  sensor_id?: string
+  location_id?: string
+  label?: string
+  present?: boolean
+  confidence?: number
+  threat_score?: number
+  incident_id?: string
+  [key: string]: unknown
+}
+
+export interface AgentResult {
+  label: string
+  present: boolean
+  confidence: number
+  threat_score: number
+  event?: BusEvent
+  [key: string]: unknown
+}
+
+export interface FusionAssessment {
+  location_id: string
+  window_s: number
+  readings: BusEvent[]
+  fused_score: number
+  threat_level: string
+  confidence_pct: number
+  shapley: Record<string, number>
+  arbitration: { disagreement: boolean; pairs: string[][]; reason: string }
+  method: string
+}
+
+export interface SaliencyOut {
+  method: string
+  baseline_confidence_sum: number
+  grid: number
+  drop: number[][]
+  normalized: number[][]
+}
+
+export interface LabelOut {
+  id: string
+  incident_id: string
+  label: string
+  pattern: string
+  reason: string | null
+  sensors: string[]
+  location_id: string | null
+  created_at: string
+}
+
+export interface ClusterOut {
+  location_id: string
+  count: number
+  start: string
+  end: string
+  hour_bucket: string
+  approach_path: string
+  levels: string[]
+  incident_ids: string[]
+  recurring: boolean
+}
+
+export interface RetrainingOut {
+  labels: number
+  by_pattern: Record<string, number>
+  trigger_at: number
+  ready: boolean
+  steps: { id: string; title: string; state: string; detail: string }[]
+}

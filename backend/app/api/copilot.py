@@ -57,7 +57,8 @@ _limiter = SlidingWindowLimiter(RATE_LIMIT_PER_MIN, RATE_WINDOW_S)
 def _client_key(request: Request) -> str:
     # Behind the Vercel/HF proxies every socket peer is the proxy, so use the first X-Forwarded-For hop.
     # This header is client-settable: the limit is abuse protection for a read-only endpoint, not security.
-    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    # The right-most hop is the one our own proxy appended; earlier hops are client-controlled.
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
     if forwarded:
         return forwarded[:64]
     return request.client.host if request.client else "unknown"

@@ -1,4 +1,12 @@
 import type {
+  AgentResult,
+  BusEvent,
+  ClusterOut,
+  FusionAssessment,
+  LabelOut,
+  RetrainingOut,
+  SaliencyOut,
+  SensorOut,
   AuditPage,
   AuditVerifyOut,
   AuthorizationItem,
@@ -200,6 +208,35 @@ export const api = {
     request<LooseResponse>('/connected-systems/ping', { method: 'POST', json: { destination_system }, signal }),
   connectedDispatch: (body: ManualDispatchRequest, signal?: AbortSignal) =>
     request<LooseResponse>('/connected-systems/dispatch', { method: 'POST', json: body, signal }),
+
+  sensors: (signal?: AbortSignal) => request<SensorOut[]>('/sensors', { signal }),
+  updateSensor: (id: string, body: Partial<Pick<SensorOut, 'name' | 'status' | 'data_quality' | 'lat' | 'lng'>>) =>
+    request<SensorOut>(`/sensors/${encodeURIComponent(id)}`, { method: 'PATCH', json: body }),
+  agentAcoustic(audio: Blob, sensorId: string, signal?: AbortSignal) {
+    const form = new FormData()
+    form.append('file', audio, 'clip.wav')
+    form.append('sensor_id', sensorId)
+    return request<AgentResult>('/agents/acoustic', { method: 'POST', form, signal })
+  },
+  agentRadar: (body: { sensor_id: string; scenario: string }, signal?: AbortSignal) =>
+    request<AgentResult>('/agents/radar', { method: 'POST', json: body, signal }),
+  agentGround: (body: { sensor_id: string; dataset: string; start: number; length: number }, signal?: AbortSignal) =>
+    request<AgentResult>('/agents/ground', { method: 'POST', json: body, signal }),
+  busEvents: (since = 0, signal?: AbortSignal) => request<BusEvent[]>('/bus/events', { query: { since }, signal }),
+  fusion: (locationId: string, signal?: AbortSignal) =>
+    request<FusionAssessment>(`/fusion/${encodeURIComponent(locationId)}`, { signal }),
+  fusionCommit: (locationId: string) =>
+    request<LooseResponse>(`/fusion/${encodeURIComponent(locationId)}/commit`, { method: 'POST', json: { source: 'demo' } }),
+  fusionClear: (locationId: string) =>
+    request<LooseResponse>(`/fusion/${encodeURIComponent(locationId)}`, { method: 'DELETE' }),
+  saliency(image: Blob, signal?: AbortSignal) {
+    const form = new FormData()
+    form.append('file', image, 'frame.jpg')
+    return request<SaliencyOut>('/cv/saliency', { method: 'POST', form, signal })
+  },
+  labels: (signal?: AbortSignal) => request<LabelOut[]>('/analytics/labels', { signal }),
+  clusters: (signal?: AbortSignal) => request<ClusterOut[]>('/analytics/clusters', { signal }),
+  retraining: (signal?: AbortSignal) => request<RetrainingOut>('/analytics/retraining', { signal }),
 
   copilot: (query: string, signal?: AbortSignal) =>
     request<CopilotResponse>('/copilot/query', { method: 'POST', json: { query }, signal }),

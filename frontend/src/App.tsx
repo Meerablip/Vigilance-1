@@ -9,6 +9,8 @@ import type { PageId } from './types/api'
 /** Every view is its own chunk; maplibre-gl is pulled in by Operations only. */
 const VIEWS: Record<PageId, LazyExoticComponent<ComponentType>> = {
   operations: lazy(() => import('./views/OperationsView')),
+  sensors: lazy(() => import('./views/SensorsView')),
+  intelligence: lazy(() => import('./views/IntelligenceView')),
   incidents: lazy(() => import('./views/IncidentsView')),
   authorization: lazy(() => import('./views/AuthorizationView')),
   audit: lazy(() => import('./views/AuditView')),

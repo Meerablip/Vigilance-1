@@ -201,7 +201,7 @@ def _incident(incident_id):
     ("L3", 90.0, "pending_authorization", "pending", "supervisor"),
     ("L4", 80.0, "pending_authorization", "pending", "supervisor"),
     ("L5", 99.0, "pending_authorization", "pending", "administrator"),
-    ("L1", 74.9, "fallback_held", "pending", "supervisor"),              # <75% overrides automation
+    ("L1", 69.9, "fallback_held", "pending", "supervisor"),              # <70% (LOC-NORTH-01 zone) overrides automation
     ("L5", 60.0, "fallback_held", "pending", "supervisor"),
 ])
 def test_trigger_incident_routes_through_policy_engine(client, level, conf, workflow, auth, role):
@@ -265,19 +265,23 @@ def test_detect_result_feeds_trigger_incident_without_hardcoded_values(client, s
 
 # ----------------------------------------------------------------------------- connected systems (simulator labelling)
 
-def test_connected_systems_payloads_are_labelled_simulated(client):
+def test_connected_systems_status_is_simulated_and_dispatch_is_really_acknowledged(client, officer):
     tag = {"simulated": True, "mode": "deterministic_simulator"}
     status = client.get("/api/connected-systems/status").json()
     assert status and all(tag.items() <= row.items() for row in status)
     assert tag.items() <= client.post("/api/connected-systems/ping", json={"destination_system": "SYS-NET-01"}).json().items()
 
+    assert client.post("/api/connected-systems/dispatch", json={
+        "incident_id": "INC-2026-9041", "destination_system": "SYS-NET-01", "payload_summary": "test"}).status_code == 401
     sent = client.post("/api/connected-systems/dispatch", json={
-        "incident_id": "INC-2026-9041", "destination_system": "SYS-NET-01", "payload_summary": "test"})
-    assert sent.status_code == 200 and tag.items() <= sent.json().items()
+        "incident_id": "INC-2026-9041", "destination_system": "SYS-NET-01", "payload_summary": "test"},
+        headers=officer("supervisor"))
+    body = sent.json()
+    assert sent.status_code == 200 and body["status"] == "acknowledged" and body["simulated"] is False
+    assert body["ack"]["incident_id"] == "INC-2026-9041" and body["round_trip_latency_ms"] >= 0
     ledger = client.get("/api/connected-systems/messages").json()
-    mine = next(m for m in ledger if m["id"] == sent.json()["message_id"])
-    assert tag.items() <= mine.items() and tag.items() <= mine["payload"].items()
-    assert mine["round_trip_ms"] == pytest.approx(142.0, abs=1.0)  # derived from stored timestamps
+    mine = next(m for m in ledger if m["id"] == body["message_id"])
+    assert mine["status"] == "acknowledged" and mine["payload"]["transport"] == "in-process"
 
 
 # ----------------------------------------------------------------------------- SPA mount

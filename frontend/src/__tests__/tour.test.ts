@@ -27,8 +27,8 @@ describe('tourReducer', () => {
 })
 
 describe('tour script', () => {
-  it('has 14 scenes, each with steps and a status', () => {
-    expect(SCENES).toHaveLength(14)
+  it('has 16 scenes, each with steps and a status', () => {
+    expect(SCENES).toHaveLength(16)
     expect(SHAPE.every((n) => n > 0)).toBe(true)
   })
 
@@ -43,10 +43,10 @@ describe('tour script', () => {
     for (const s of SCENES) for (const st of s.steps) expect(!!st.stage && !!st.target).toBe(false)
   })
 
-  it('counts come from the gap registry and the role set is eight with three design-only', () => {
+  it('counts come from the gap registry and the role set is eight, all enforced', () => {
     const c = gapCounts()
-    expect(c.design + c.partial).toBe(GAPS.length)
+    expect(c.capabilities).toBe(GAPS.length)
     expect(ROLES).toHaveLength(8)
-    expect(ROLES.filter((r) => r.status === 'design')).toHaveLength(3)
+    expect(ROLES.filter((r) => r.status === 'design')).toHaveLength(0)
   })
 })

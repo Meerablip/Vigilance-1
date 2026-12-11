@@ -152,17 +152,18 @@ def _why(db: Session, query: str, arg: str) -> Answer:
         .order_by(AuditLog.timestamp.asc(), AuditLog.id.asc())
     ))
 
-    threshold = ThreatPolicyEngine.CONFIDENCE_FALLBACK_THRESHOLD
+    threshold = ThreatPolicyEngine.threshold_for(incident.location_id)
     level, conf = incident.threat_level, incident.confidence
-    expected = ThreatPolicyEngine.decide(level, conf)  # sensor_disagreement is not persisted on the incident
+    flag = bool(getattr(incident, "sensor_disagreement", False))
+    expected = ThreatPolicyEngine.decide(level, conf, flag, incident.location_id)
     recorded, recorded_from = _recorded_initial_workflow(incident, entries)
 
     if recorded is None:
         rule, consistent = expected.rule, None
     elif recorded == expected.workflow_status:
         rule, consistent = expected.rule, True
-    elif recorded == "fallback_held":
-        # Confidence met the threshold yet routing was held: only the (unstored) sensor-conflict flag does that.
+    elif recorded == "fallback_held" and not flag:
+        # Held although neither rule fires now: a record from before the flag was stored, or a changed zone threshold.
         rule, consistent = "sensor_disagreement", True
     else:
         rule, consistent = "unexplained", False
@@ -171,8 +172,9 @@ def _why(db: Session, query: str, arg: str) -> Answer:
         reason = (f"Confidence {conf}% is below the {threshold:g}% fallback threshold, so automation is overridden: "
                   f"routed to fallback_held and queued for supervisor review.")
     elif rule == "sensor_disagreement":
-        reason = (f"Confidence {conf}% meets the {threshold:g}% threshold, but the incident was held in fallback_held, "
-                  f"which only happens when the sensor-disagreement flag is set (that flag is not stored on the incident).")
+        reason = (f"Confidence {conf}% meets the {threshold:g}% zone threshold, but the incident was held in fallback_held "
+                  f"because the arbitrator flagged a sensor disagreement"
+                  + (" (flag stored on the incident)." if flag else " (the flag is not stored on this older record)."))
     elif rule == "auto_dispatch":
         reason = f"Confidence {conf}% meets the {threshold:g}% threshold and level {level} is L1/L2, so it was auto-dispatched without human review."
     elif rule == "human_review":

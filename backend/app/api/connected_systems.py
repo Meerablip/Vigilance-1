@@ -6,7 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.models.entities import ConnectedMessage
+from app.api.deps import require_roles
+from app.core.roles import DISPATCHERS
+from app.models.entities import ConnectedMessage, User
+from app.services import dispatch
 from app.services.audit_chain import append_audit_entry
 
 router = APIRouter(prefix="/connected-systems", tags=["Connected Military Systems & Dispatch"])
@@ -22,7 +25,7 @@ class ManualDispatchRequest(BaseModel):
     incident_id: str
     destination_system: str
     payload_summary: str
-    dispatched_by: str = "Meera@defence.com"
+    dispatched_by: Optional[str] = None  # ignored: taken from the signed-in officer
 
 @router.get("/status")
 def get_connected_systems_status():
@@ -105,7 +108,8 @@ def get_message_ledger(db: Session = Depends(get_db)):
                 round((msg.ack_received_at - msg.created_at).total_seconds() * 1000.0, 1)
                 if msg.ack_received_at and msg.created_at else None
             ),
-            **SIMULATION_TAG,
+            **({"simulated": False, "mode": f"loopback_receiver_{payload_data.get('transport')}"}
+               if payload_data.get("transport") else SIMULATION_TAG),
         })
     return output
 
@@ -123,52 +127,50 @@ def ping_system(req: PingRequest):
         **SIMULATION_TAG,
     }
 
+@router.post("/receiver/{system_id}")
+def receiver(system_id: str, payload: dict):
+    """Loopback receiving system: validates and acknowledges a dispatch. Stands in for the downstream system."""
+    try:
+        return dispatch.receive(system_id, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
 @router.post("/dispatch")
-def manual_dispatch(req: ManualDispatchRequest, db: Session = Depends(get_db)):
+def manual_dispatch(req: ManualDispatchRequest, db: Session = Depends(get_db),
+                    officer: User = Depends(require_roles(DISPATCHERS))):
     """
-    Records a dispatch in the local message ledger and audit log with a simulated acknowledgement
-    (fixed 142 ms). Nothing is transmitted to an external system.
+    Delivers a dispatch to the receiver (loopback) and records the measured acknowledgement and round trip.
+    Nothing reaches an external military system.
     """
-    now = datetime.datetime.utcnow()
-    msg_id = f"MSG-{uuid.uuid4().hex[:8].upper()}"
-
-    payload = json.dumps({
+    actor = officer.officer_name or officer.email
+    msg = dispatch.deliver(db, req.incident_id, req.destination_system, {
         "incident_id": req.incident_id,
-        "dispatched_by": req.dispatched_by,
+        "dispatched_by": actor,
         "summary": req.payload_summary,
-        "protocol": "NATO-STANAG-5516 / Link-16",  # label only; the transport is simulated
-        "timestamp": now.isoformat(),
-        **SIMULATION_TAG,
+        "protocol": "NATO-STANAG-5516 / Link-16 (label only)",
+        "timestamp": datetime.datetime.utcnow().isoformat(),
     })
-
-    new_msg = ConnectedMessage(
-        id=msg_id,
-        incident_id=req.incident_id,
-        destination_system=req.destination_system,
-        payload=payload,
-        status="acknowledged",
-        ack_received_at=now + datetime.timedelta(milliseconds=142),
-        created_at=now
-    )
-    db.add(new_msg)
-
-    # Log in audit
     append_audit_entry(
         db,
-        user_identity=req.dispatched_by,
+        user_identity=actor,
         action="CONNECTED_SYSTEM_DISPATCH_TRANSMITTED",
         resource_type="ConnectedMessage",
-        resource_id=msg_id,
-        details=f"Dispatched message {msg_id} to {req.destination_system} for Incident {req.incident_id}.",
+        resource_id=msg.id,
+        details=f"Dispatched message {msg.id} to {req.destination_system} for Incident {req.incident_id}: {msg.status}.",
     )
     db.commit()
-
+    body = json.loads(msg.payload)
     return {
-        "success": True,
-        "message_id": msg_id,
+        "success": msg.status == "acknowledged",
+        "message_id": msg.id,
         "destination_system": req.destination_system,
-        "status": "acknowledged",
-        "ack_received_at": new_msg.ack_received_at.isoformat(),
-        "round_trip_latency_ms": 142.0,
-        **SIMULATION_TAG,
+        "status": msg.status,
+        "ack": body.get("ack"),
+        "error": body.get("error"),
+        "transport": body.get("transport"),
+        "ack_received_at": msg.ack_received_at.isoformat() if msg.ack_received_at else None,
+        "round_trip_latency_ms": body.get("rtt_ms"),
+        "simulated": False,
+        "mode": f"loopback_receiver_{body.get('transport')}",
     }

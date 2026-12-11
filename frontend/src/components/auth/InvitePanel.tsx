@@ -9,7 +9,7 @@ import { Notice, Panel } from '../ui'
 
 function CreateInvite() {
   const session = useOfficerSession()
-  const [form, setForm] = useState({ role: 'officer', sector: SECTORS[0].id as string, hours: '24' })
+  const [form, setForm] = useState({ role: 'operator', sector: SECTORS[0].id as string, hours: '24' })
   const [out, setOut] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null)
 
   const submit = async (e: FormEvent) => {
@@ -32,9 +32,9 @@ function CreateInvite() {
             <span>Role</span>
             <input className="input" list="invite-roles" required value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} />
             <datalist id="invite-roles">
-              <option value="officer" />
-              <option value="supervisor" />
-              <option value="administrator" />
+              {['administrator', 'commander', 'supervisor', 'operator', 'analyst', 'auditor', 'field_responder', 'ml_engineer'].map((r) => (
+                <option key={r} value={r} />
+              ))}
             </datalist>
           </label>
           <label className="field">

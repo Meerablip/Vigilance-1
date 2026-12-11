@@ -5,7 +5,7 @@ import type { Map as MapGL, Marker } from 'maplibre-gl'
 import { errorMessage } from '../api/client'
 import { DARK_STYLE } from '../config/mapStyle'
 import { SECTORS, plotIncidents } from '../config/sectors'
-import type { IncidentOut } from '../types/api'
+import type { IncidentOut, SensorOut } from '../types/api'
 
 type MapLib = typeof import('maplibre-gl')
 
@@ -19,17 +19,21 @@ const LEVEL_COLOR: Record<string, string> = {
 
 interface Props {
   incidents: readonly IncidentOut[]
+  sensors?: readonly SensorOut[]
   focusId: string | null
   onSelect: (id: string) => void
 }
 
-export default function TacticalMap({ incidents, focusId, onSelect }: Props) {
+export default function TacticalMap({ incidents, sensors, focusId, onSelect }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const lib = useRef<MapLib | null>(null)
   const markers = useRef<Marker[]>([])
   const [map, setMap] = useState<MapGL | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const { plotted, unplotted } = useMemo(() => plotIncidents(incidents), [incidents])
+  const { plotted, unplotted } = useMemo(() => {
+    const pos = new Map((sensors ?? []).filter((x) => x.lat != null && x.lng != null).map((x) => [x.id, { lat: x.lat as number, lng: x.lng as number }]))
+    return plotIncidents(incidents, pos)
+  }, [incidents, sensors])
 
   useEffect(() => {
     let disposed = false
@@ -104,7 +108,7 @@ export default function TacticalMap({ incidents, focusId, onSelect }: Props) {
         </div>
       )}
       <div className="map-note faint">
-        Markers sit at sector anchors for display. Incident positions are not geolocated fixes.
+        Markers sit at the registered position of the sensor that reported the incident (sector anchor if none). That is a sensor position, not a fused target fix.
         {unplotted.length > 0 && ` ${unplotted.length} incident(s) have an unknown location.`}
       </div>
     </div>

@@ -160,6 +160,25 @@
         "title": "AuditVerifyOut",
         "type": "object"
       },
+      "Body_run_acoustic_api_agents_acoustic_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "sensor_id": {
+            "default": "ACS-EAST-01",
+            "title": "Sensor Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_run_acoustic_api_agents_acoustic_post",
+        "type": "object"
+      },
       "BootstrapCompleteRequest": {
         "properties": {
           "email": {
@@ -252,6 +271,18 @@
           "label"
         ],
         "title": "Citation",
+        "type": "object"
+      },
+      "CommitRequest": {
+        "properties": {
+          "source": {
+            "default": "demo",
+            "pattern": "^(demo|operational)$",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "title": "CommitRequest",
         "type": "object"
       },
       "CopilotQuery": {
@@ -381,8 +412,15 @@
             "type": "string"
           },
           "reviewer_identity": {
-            "title": "Reviewer Identity",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Identity"
           },
           "second_reviewer_identity": {
             "anyOf": [
@@ -405,12 +443,22 @@
               }
             ],
             "title": "Second Reviewer Role"
+          },
+          "second_reviewer_totp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Reviewer Totp"
           }
         },
         "required": [
           "decision",
-          "reason",
-          "reviewer_identity"
+          "reason"
         ],
         "title": "DecisionActionRequest",
         "type": "object"
@@ -468,6 +516,35 @@
           "sensors_contributing"
         ],
         "title": "EvaluateThreatRequest",
+        "type": "object"
+      },
+      "GroundRequest": {
+        "properties": {
+          "dataset": {
+            "default": "other-9",
+            "title": "Dataset",
+            "type": "string"
+          },
+          "length": {
+            "default": 300,
+            "maximum": 2000.0,
+            "minimum": 10.0,
+            "title": "Length",
+            "type": "integer"
+          },
+          "sensor_id": {
+            "default": "GND-NORTH-05",
+            "title": "Sensor Id",
+            "type": "string"
+          },
+          "start": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "title": "GroundRequest",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -536,9 +613,15 @@
             "type": "string"
           },
           "dispatched_by": {
-            "default": "Meera@defence.com",
-            "title": "Dispatched By",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatched By"
           },
           "incident_id": {
             "title": "Incident Id",
@@ -568,6 +651,27 @@
           "destination_system"
         ],
         "title": "PingRequest",
+        "type": "object"
+      },
+      "RadarRequest": {
+        "properties": {
+          "scenario": {
+            "default": "walker",
+            "title": "Scenario",
+            "type": "string"
+          },
+          "seed": {
+            "default": 7,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "sensor_id": {
+            "default": "RAD-NORTH-02",
+            "title": "Sensor Id",
+            "type": "string"
+          }
+        },
+        "title": "RadarRequest",
         "type": "object"
       },
       "RegisterInviteRequest": {
@@ -606,6 +710,74 @@
           "totp_code"
         ],
         "title": "RegisterInviteRequest",
+        "type": "object"
+      },
+      "SensorPatch": {
+        "properties": {
+          "data_quality": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Quality"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": -90.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": -180.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "pattern": "^(online|degraded|offline|calibrating)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "SensorPatch",
         "type": "object"
       },
       "SystemStatusResponse": {
@@ -788,6 +960,242 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/agents": {
+      "get": {
+        "operationId": "agent_catalog_api_agents_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Agent Catalog",
+        "tags": [
+          "Sensors, Agents & Fusion"
+        ]
+      }
+    },
+    "/api/agents/acoustic": {
+      "post": {
+        "operationId": "run_acoustic_api_agents_acoustic_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_run_acoustic_api_agents_acoustic_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Acoustic",
+        "tags": [
+          "Sensors, Agents & Fusion"
+        ]
+      }
+    },
+    "/api/agents/ground": {
+      "post": {
+        "operationId": "run_ground_api_agents_ground_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Ground",
+        "tags": [
+          "Sensors, Agents & Fusion"
+        ]
+      }
+    },
+    "/api/agents/radar": {
+      "post": {
+        "operationId": "run_radar_api_agents_radar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RadarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Radar",
+        "tags": [
+          "Sensors, Agents & Fusion"
+        ]
+      }
+    },
+    "/api/analytics/clusters": {
+      "get": {
+        "operationId": "clusters_api_analytics_clusters_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_demo",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Demo",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clusters",
+        "tags": [
+          "Intelligence"
+        ]
+      }
+    },
+    "/api/analytics/labels": {
+      "get": {
+        "operationId": "labels_api_analytics_labels_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Labels",
+        "tags": [
+          "Intelligence"
+        ]
+      }
+    },
+    "/api/analytics/labels/export": {
+      "get": {
+        "operationId": "export_labels_api_analytics_labels_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Export Labels",
+        "tags": [
+          "Intelligence"
+        ]
+      }
+    },
+    "/api/analytics/retraining": {
+      "get": {
+        "operationId": "retraining_api_analytics_retraining_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Retraining",
+        "tags": [
+          "Intelligence"
+        ]
+      }
+    },
     "/api/audit": {
       "get": {
         "description": "Audit entries, newest first, optionally filtered by exact `resource_id` and/or `action`.",
@@ -964,6 +1372,24 @@
     "/api/auth/invite/create": {
       "post": {
         "operationId": "create_invite_api_auth_invite_create_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1252,6 +1678,22 @@
               "title": "Auth Id",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
           }
         ],
         "requestBody": {
@@ -1290,10 +1732,79 @@
         ]
       }
     },
+    "/api/bus/events": {
+      "get": {
+        "operationId": "bus_events_api_bus_events_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Since",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bus Events",
+        "tags": [
+          "Sensors, Agents & Fusion"
+        ]
+      }
+    },
     "/api/connected-systems/dispatch": {
       "post": {
-        "description": "Records a dispatch in the local message ledger and audit log with a simulated acknowledgement\n(fixed 142 ms). Nothing is transmitted to an external system.",
+        "description": "Delivers a dispatch to the receiver (loopback) and records the measured acknowledgement and round trip.\nNothing reaches an external military system.",
         "operationId": "manual_dispatch_api_connected_systems_dispatch_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1385,6 +1896,59 @@
           }
         },
         "summary": "Ping System",
+        "tags": [
+          "Connected Military Systems & Dispatch"
+        ]
+      }
+    },
+    "/api/connected-systems/receiver/{system_id}": {
+      "post": {
+        "description": "Loopback receiving system: validates and acknowledges a dispatch. Stands in for the downstream system.",
+        "operationId": "receiver_api_connected_systems_receiver__system_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "system_id",
+            "required": true,
+            "schema": {
+              "title": "System Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Payload",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Receiver",
         "tags": [
           "Connected Military Systems & Dispatch"
         ]
@@ -1593,6 +2157,26 @@
         ]
       }
     },
+    "/api/cv/saliency": {
+      "post": {
+        "description": "Occlusion saliency: re-runs the real detector with each grid cell greyed out (17 runs at 4x4).",
+        "operationId": "detection_saliency_api_cv_saliency_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Detection Saliency",
+        "tags": [
+          "Computer Vision & Drone Detection"
+        ]
+      }
+    },
     "/api/cv/status": {
       "get": {
         "description": "Live model-loader and ONNX detector state. Never triggers a model download or load.",
@@ -1650,6 +2234,134 @@
         "summary": "Trigger Incident From Cv",
         "tags": [
           "Computer Vision & Drone Detection"
+        ]
+      }
+    },
+    "/api/fusion/{location_id}": {
+      "delete": {
+        "operationId": "fusion_clear_api_fusion__location_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "location_id",
+            "required": true,
+            "schema": {
+              "title": "Location Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fusion Clear",
+        "tags": [
+          "Sensors, Agents & Fusion"
+        ]
+      },
+      "get": {
+        "operationId": "fusion_state_api_fusion__location_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "location_id",
+            "required": true,
+            "schema": {
+              "title": "Location Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fusion State",
+        "tags": [
+          "Sensors, Agents & Fusion"
+        ]
+      }
+    },
+    "/api/fusion/{location_id}/commit": {
+      "post": {
+        "operationId": "fusion_commit_api_fusion__location_id__commit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "location_id",
+            "required": true,
+            "schema": {
+              "title": "Location Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fusion Commit",
+        "tags": [
+          "Sensors, Agents & Fusion"
         ]
       }
     },
@@ -1891,6 +2603,91 @@
           }
         },
         "summary": "Model Info"
+      }
+    },
+    "/api/sensors": {
+      "get": {
+        "operationId": "list_sensors_api_sensors_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Sensors",
+        "tags": [
+          "Sensors, Agents & Fusion"
+        ]
+      }
+    },
+    "/api/sensors/{sensor_id}": {
+      "patch": {
+        "operationId": "update_sensor_api_sensors__sensor_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sensor_id",
+            "required": true,
+            "schema": {
+              "title": "Sensor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Sensor",
+        "tags": [
+          "Sensors, Agents & Fusion"
+        ]
       }
     }
   }

@@ -182,7 +182,7 @@ export default function TourOverlay({ onNavigate, onConsole }: Props) {
         }
       }
       if (!step.target || cancelled) return
-      const el = await waitForTarget(step.target)
+      const el = await waitForTarget(step.target, step.waitMs ?? 4000)
       if (cancelled) return
       if (!el) {
         setMissing(true)

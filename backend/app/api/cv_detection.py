@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.services import model_loader, vigil_detector
+from app.services import fusion, model_loader, persistence, saliency, vigil_detector
 from app.services.threat_engine import ThreatPolicyEngine
 
 router = APIRouter(prefix="/cv", tags=["Computer Vision & Drone Detection"])
@@ -213,7 +213,7 @@ async def run_detection(request: Request):
     """
     image, opts = await _parse_detect_request(request)
     try:
-        return await run_in_threadpool(
+        result = await run_in_threadpool(
             vigil_detector.detect_image_bytes,
             image,
             feed_id=opts.feed_id,
@@ -221,6 +221,29 @@ async def run_detection(request: Request):
             zone_polygon=opts.zone_polygon,
             conf_threshold=opts.conf_threshold,
         )
+    except vigil_detector.InvalidImageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except model_loader.ModelLoadError:
+        raise HTTPException(status_code=503, detail="Vigil model unavailable; see GET /api/model")
+    breach = bool(result.get("tripwire", {}).get("breach"))
+    result["persistence"] = persistence.observe(opts.feed_id, breach)
+    conf = (result.get("confidence_pct") or 0.0) / 100.0
+    n = int(result.get("detections_count") or 0)
+    fusion.publish_reading("vision", opts.feed_id, _FEED_LOCATIONS.get(opts.feed_id, DEFAULT_LOCATION_ID), {
+        "label": f"{n} object(s)" + (" in zone" if breach else ""),
+        "present": n > 0,
+        "confidence": conf if n else 0.9,
+        "threat_score": round(min(1.0, conf * (1.0 if breach else 0.7)), 3) if n else 0.0,
+    })
+    return result
+
+
+@router.post("/saliency")
+async def detection_saliency(request: Request):
+    """Occlusion saliency: re-runs the real detector with each grid cell greyed out (17 runs at 4x4)."""
+    image, _ = await _parse_detect_request(request)
+    try:
+        return await run_in_threadpool(saliency.occlusion_map, image)
     except vigil_detector.InvalidImageError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except model_loader.ModelLoadError:

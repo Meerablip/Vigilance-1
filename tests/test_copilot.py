@@ -97,7 +97,7 @@ def test_why_human_review_cites_incident_and_audit_entry(client):
     assert body["grounded"] is True and body["command"] == f"/why {incident_id}"
     policy = kv(body, "Policy evaluation")
     assert policy["rule_applied"] == "human_review" and policy["policy_expected_workflow"] == "pending_authorization"
-    assert policy["consistent_with_policy"] is True and policy["confidence_threshold_pct"] == 75.0
+    assert policy["consistent_with_policy"] is True and policy["confidence_threshold_pct"] == 70.0  # LOC-NORTH-01 zone threshold
     assert policy["recorded_from"].startswith("audit entry AUD-")
     assert "L3-L5" in policy["explanation"] and "supervisor" in policy["explanation"]
     assert kv(body, "Incident")["source"] == "operational"
@@ -113,7 +113,7 @@ def test_why_low_confidence_fallback(client):
     body = ask(client, f"/why {incident_id}").json()
     policy = kv(body, "Policy evaluation")
     assert policy["rule_applied"] == "confidence_fallback" and policy["policy_expected_workflow"] == "fallback_held"
-    assert "below the 75% fallback threshold" in policy["explanation"]
+    assert "below the 70% fallback threshold" in policy["explanation"]
     assert "fallback_held" in body["summary"]
 
 
@@ -128,14 +128,14 @@ def test_why_sensor_disagreement_is_inferred_only_from_recorded_routing(client):
     incident_id = make_incident(client, "L4", 95.0, sensor_disagreement=True)
     policy = kv(ask(client, f"/why {incident_id}").json(), "Policy evaluation")
     assert policy["rule_applied"] == "sensor_disagreement" and policy["recorded_initial_workflow"] == "fallback_held"
-    assert "not stored" in policy["explanation"]
+    assert "flag stored on the incident" in policy["explanation"]
 
 
-def test_why_after_a_decision_still_explains_the_original_routing_and_cites_the_decision(client):
+def test_why_after_a_decision_still_explains_the_original_routing_and_cites_the_decision(client, officer):
     incident_id = make_incident(client, "L3", 88.0)
     auth_id = next(q["auth_id"] for q in client.get("/api/authorizations/queue").json() if q["incident_id"] == incident_id)
     assert client.post(f"/api/authorizations/{auth_id}/decide", json={
-        "decision": "dismissed", "reason": "false positive confirmed", "reviewer_identity": "Cmdr Test"}).status_code == 200
+        "decision": "dismissed", "reason": "false positive confirmed"}, headers=officer("supervisor")).status_code == 200
     body = ask(client, f"/why {incident_id}").json()
     assert kv(body, "Incident")["workflow_status"] == "authorized_dismissed"
     policy = kv(body, "Policy evaluation")
@@ -244,11 +244,11 @@ def test_audit_returns_entries_and_full_chain_verification(client):
     assert scoped["citations"][0]["type"] == "audit" and scoped["citations"][0]["id"].startswith("AUD-")
 
 
-def test_audit_for_an_incident_includes_its_authorization_decisions(client):
+def test_audit_for_an_incident_includes_its_authorization_decisions(client, officer):
     incident_id = make_incident(client, "L3", 90.0)
     auth_id = next(q["auth_id"] for q in client.get("/api/authorizations/queue").json() if q["incident_id"] == incident_id)
     client.post(f"/api/authorizations/{auth_id}/decide", json={
-        "decision": "approved", "reason": "confirmed visually", "reviewer_identity": "Cmdr Test"})
+        "decision": "approved", "reason": "confirmed visually"}, headers=officer("supervisor"))
     actions = {r[2] for r in block(ask(client, f"/audit {incident_id}").json(), "Audit entries")["rows"]}
     assert actions == {"INCIDENT_CLASSIFIED_AND_ROUTED", "HITL_DECISION_APPROVED"}
 

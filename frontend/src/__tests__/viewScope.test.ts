@@ -6,7 +6,7 @@ import { NAV, PAGE_IDS, pageFromPath, pathForPage } from '../config/navigation'
 import { VIEW_SCOPE, scopeFor } from '../config/viewScope'
 
 describe('view scope registry', () => {
-  it('defines exactly the nine views', () => {
+  it('defines exactly the eleven views', () => {
     expect([...PAGE_IDS].sort()).toEqual(
       [
         'audit',
@@ -15,8 +15,10 @@ describe('view scope registry', () => {
         'demo',
         'detection_lab',
         'incidents',
+        'intelligence',
         'model_health',
         'operations',
+        'sensors',
         'settings'
       ].sort()
     )
@@ -40,8 +42,8 @@ describe('view scope registry', () => {
   })
 
   it('has unique go-to keys and round-trips paths', () => {
-    expect(new Set(NAV.map((n) => n.key)).size).toBe(9)
-    expect(NAV.map((n) => n.key).sort().join('')).toBe('acdilmosu')
+    expect(new Set(NAV.map((n) => n.key)).size).toBe(11)
+    expect(NAV.map((n) => n.key).sort().join('')).toBe('acdfilmnosu')
     for (const id of PAGE_IDS) expect(pageFromPath(pathForPage(id))).toBe(id)
     expect(pageFromPath('/')).toBe('operations')
     expect(pageFromPath('/operations/')).toBe('operations')
@@ -52,6 +54,6 @@ describe('view scope registry', () => {
     render(createElement(ScopeBadge, { page: 'connected_systems' }))
     const badge = screen.getByTestId('scope-badge')
     expect(badge).toHaveAttribute('data-scope', 'simulated')
-    expect(badge).toHaveTextContent('SIMULATED')
+    expect(badge).toHaveTextContent('LOOPBACK')
   })
 })

@@ -13,6 +13,7 @@ export default function OperationsView() {
     intervalMs: 15000
   })
   const feeds = useAsyncData((s) => api.cvFeeds(s), 'feeds')
+  const sensors = useAsyncData((s) => api.sensors(s), 'ops-sensors')
   const aerial = feeds.data?.find((f) => f.view === 'aerial' && f.detector_applicable)
   const list = incidents.data ?? []
   const { reload } = incidents
@@ -32,7 +33,7 @@ export default function OperationsView() {
             </label>
           }
         >
-          <TacticalMap incidents={list} focusId={focusId} onSelect={setFocusId} />
+          <TacticalMap incidents={list} sensors={sensors.data ?? undefined} focusId={focusId} onSelect={setFocusId} />
         </Panel>
         <AerialFeedPanel feedId={aerial?.id ?? 'UPLOAD'} onIncidentRaised={onRaised} />
       </div>

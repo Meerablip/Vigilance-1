@@ -10,7 +10,7 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     officer_name = Column(String, nullable=False)
     hashed_password = Column(String, nullable=False)
-    role = Column(String, nullable=False, default="operator") # administrator, supervisor, operator, analyst, auditor
+    role = Column(String, nullable=False, default="operator") # see app.core.roles.ROLES (8 roles)
     sector = Column(String, nullable=False, default="All Sectors")
     mfa_secret = Column(String, nullable=True) # Base32 secret for Google Authenticator
     is_mfa_enabled = Column(Boolean, default=False)
@@ -53,6 +53,9 @@ class Sensor(Base):
     status = Column(String, default="online") # online, degraded, offline, calibrating
     data_quality = Column(Float, default=98.5)
     last_heartbeat = Column(DateTime, default=datetime.datetime.utcnow)
+    lat = Column(Float, nullable=True)
+    lng = Column(Float, nullable=True)
+    modality = Column(String, nullable=True)  # vision | radar | acoustic | ground (agent that reads it)
 
 class Incident(Base):
     __tablename__ = "incidents"
@@ -75,6 +78,20 @@ class Incident(Base):
     # "operational" (real feed/ops) or "demo" (Demo tab / scripts/record_demo.py). Demo rows are hidden
     # from the default incident list. server_default keeps fresh and ALTER-migrated schemas identical.
     source = Column(String, nullable=False, default="operational", server_default="operational")
+    sensor_disagreement = Column(Boolean, nullable=False, default=False, server_default="false")
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+class LabelRecord(Base):
+    """Auto-label written when an officer dismisses an incident; exported to the retraining loop."""
+    __tablename__ = "label_records"
+
+    id = Column(String, primary_key=True, index=True)
+    incident_id = Column(String, ForeignKey("incidents.id"), nullable=False)
+    label = Column(String, nullable=False)
+    pattern = Column(String, nullable=False)
+    reason = Column(Text, nullable=True)
+    sensors = Column(String, default="[]")
+    location_id = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
 class AuthorizationRecord(Base):

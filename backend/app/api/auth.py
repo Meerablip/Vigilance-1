@@ -16,6 +16,8 @@ from app.core.security import (
     generate_qr_base64, 
     verify_totp_code
 )
+from app.api.deps import require_roles
+from app.core.roles import INVITERS, ROLES
 from app.models.entities import User, InviteToken
 from app.services.audit_chain import append_audit_entry
 
@@ -50,7 +52,7 @@ class VerifyMFARequest(BaseModel):
     totp_code: str
 
 class CreateInviteRequest(BaseModel):
-    role: str # operator, supervisor, analyst, auditor, administrator
+    role: str  # one of app.core.roles.ROLES
     sector: str
     expiry_hours: int = 24
 
@@ -220,7 +222,9 @@ def verify_mfa(req: VerifyMFARequest, db: Session = Depends(get_db)):
 
 # 6. Generate Single-Use Cryptographically Bound Invite Link
 @router.post("/invite/create")
-def create_invite(req: CreateInviteRequest, db: Session = Depends(get_db)):
+def create_invite(req: CreateInviteRequest, db: Session = Depends(get_db), admin: User = Depends(require_roles(INVITERS))):
+    if req.role not in ROLES:
+        raise HTTPException(status_code=422, detail=f"Unknown role '{req.role}'. Roles: {', '.join(ROLES)}.")
     # Create single-use token
     token_str = uuid.uuid4().hex + uuid.uuid4().hex
     expires_at = datetime.datetime.utcnow() + timedelta(hours=req.expiry_hours)

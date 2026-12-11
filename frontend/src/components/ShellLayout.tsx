@@ -1,9 +1,10 @@
-import { Activity, Crosshair, CirclePlay, Network, ScanSearch, ScrollText, Settings, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { Activity, Brain, Crosshair, Radar, CirclePlay, Network, ScanSearch, ScrollText, Settings, ShieldCheck, TriangleAlert } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { setSession } from '../api/session'
 import { NAV } from '../config/navigation'
+import { ROLES } from '../config/roles'
 import { useBackend } from '../hooks/backendStatusContext'
 import { useGlobalShortcuts } from '../hooks/useGlobalShortcuts'
 import { useOfficerSession } from '../hooks/useOfficerSession'
@@ -18,6 +19,8 @@ const TourOverlay = lazy(() => import('../features/tour/TourOverlay'))
 
 const ICONS: Record<PageId, LucideIcon> = {
   operations: Crosshair,
+  sensors: Radar,
+  intelligence: Brain,
   incidents: TriangleAlert,
   authorization: ShieldCheck,
   audit: ScrollText,
@@ -72,7 +75,10 @@ export default function ShellLayout({ page, onNavigate, children }: Props) {
       <nav className="rail" aria-label="Primary" data-testid="rail">
         <div className="rail__brand">VIGILANCE</div>
         <ul className="rail__list">
-          {NAV.map((n) => {
+          {NAV.filter((n) => {
+            const role = ROLES.find((r) => r.id === session?.role)
+            return !role || role.views.includes(n.id) || n.id === 'settings' || n.id === 'demo'
+          }).map((n) => {
             const Icon = ICONS[n.id]
             return (
               <li key={n.id}>

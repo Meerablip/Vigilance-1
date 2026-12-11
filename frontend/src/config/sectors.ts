@@ -1,6 +1,7 @@
+import { parseSensors } from '../lib/format'
 import type { IncidentOut } from '../types/api'
 
-/** Display anchors for the defense sectors. These position markers on the map; they are not sensor fixes. */
+/** Sector anchors: the fallback marker position when no contributing sensor has registry coordinates. */
 export const SECTORS = [
   { id: 'LOC-NORTH-01', name: 'Northern Command', lng: 74.8, lat: 34.09 },
   { id: 'LOC-WEST-02', name: 'Western Command', lng: 71.0, lat: 26.9 },
@@ -21,7 +22,12 @@ export interface PlottedIncident {
 const RING_SLOTS = 7
 
 /** Deterministic ring placement: same input, same position. Not a geolocated fix. */
-export function plotIncidents(incidents: readonly IncidentOut[]): { plotted: PlottedIncident[]; unplotted: IncidentOut[] } {
+export type SensorPositions = ReadonlyMap<string, { lat: number; lng: number }>
+
+export function plotIncidents(
+  incidents: readonly IncidentOut[],
+  sensorPositions?: SensorPositions
+): { plotted: PlottedIncident[]; unplotted: IncidentOut[] } {
   const counts = new Map<string, number>()
   const plotted: PlottedIncident[] = []
   const unplotted: IncidentOut[] = []
@@ -37,10 +43,12 @@ export function plotIncidents(incidents: readonly IncidentOut[]): { plotted: Plo
     const slot = n % RING_SLOTS
     const angle = ((20 + slot * (140 / (RING_SLOTS - 1))) * Math.PI) / 180
     const radius = 18 + ring * 10
+    // Prefer the position of the sensor that reported it (registry coordinates) over the sector anchor.
+    const reported = parseSensors(incident.sensors_contributing).map((id) => sensorPositions?.get(id)).find(Boolean)
     plotted.push({
       incident,
-      lng: sector.lng,
-      lat: sector.lat,
+      lng: reported?.lng ?? sector.lng,
+      lat: reported?.lat ?? sector.lat,
       dx: Math.round(radius * Math.cos(angle)),
       dy: Math.round(radius * Math.sin(angle))
     })

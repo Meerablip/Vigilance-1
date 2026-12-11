@@ -204,23 +204,24 @@ def test_evaluate_appends_a_chained_entry_and_api_hashes_recompute_from_response
     assert client.get("/api/audit/verify").json()["valid"] is True
 
 
-def test_every_audit_writing_endpoint_extends_one_valid_chain(client):
+def test_every_audit_writing_endpoint_extends_one_valid_chain(client, officer):
     incident = _evaluate(client, threat_level="L3")
     queue = client.get("/api/authorizations/queue").json()
     auth_id = next(q["auth_id"] for q in queue if q["incident_id"] == incident["id"])
     decided = client.post(f"/api/authorizations/{auth_id}/decide", json={
-        "decision": "approved", "reason": "verified on thermal", "reviewer_identity": "Cmdr Test"})
+        "decision": "approved", "reason": "verified on thermal"}, headers=officer("supervisor"))
     assert decided.status_code == 200, decided.text
     (decision_entry,) = _entries_for(client, auth_id)
     assert decision_entry["action"] == "HITL_DECISION_APPROVED" and decision_entry["user_identity"] == "Cmdr Test"
 
     dispatch = client.post("/api/connected-systems/dispatch", json={
-        "incident_id": incident["id"], "destination_system": "QRF", "payload_summary": "go", "dispatched_by": "ops@test"})
+        "incident_id": incident["id"], "destination_system": "QRF", "payload_summary": "go"}, headers=officer("supervisor"))
     assert dispatch.status_code == 200
     (dispatch_entry,) = _entries_for(client, dispatch.json()["message_id"])
     assert dispatch_entry["action"] == "CONNECTED_SYSTEM_DISPATCH_TRANSMITTED"
 
-    invite = client.post("/api/auth/invite/create", json={"role": "analyst", "sector": "All Sectors", "expiry_hours": 1})
+    invite = client.post("/api/auth/invite/create", json={"role": "analyst", "sector": "All Sectors", "expiry_hours": 1},
+                         headers=officer("administrator", "Admin Test"))
     assert invite.status_code == 200
     assert client.get("/api/audit", params={"action": "INVITE_TOKEN_ISSUED"}).json()["total"] >= 1
 

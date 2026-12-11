@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from '../api/client'
+import { api, errorMessage } from '../api/client'
+import type { SaliencyOut } from '../types/api'
 import { Empty, Notice, Panel, ViewHeader } from '../components/ui'
 import BBoxOverlay from '../features/feeds/BBoxOverlay'
 import FeedControls from '../features/feeds/FeedControls'
@@ -11,6 +12,7 @@ import { useFeedSource } from '../features/feeds/useFeedSource'
 import { useFrameSampler } from '../features/feeds/useFrameSampler'
 import type { FrameSource } from '../features/feeds/useFrameSampler'
 import { useZone } from '../features/feeds/useZone'
+import './sensors.css'
 
 export default function DetectionLabView() {
   const source = useFeedSource('file')
@@ -37,6 +39,22 @@ export default function DetectionLabView() {
   }, [source.src, source.stream, reset])
 
   const result = loop.result
+  const [sal, setSal] = useState<SaliencyOut | null>(null)
+  const [salBusy, setSalBusy] = useState(false)
+  const [salError, setSalError] = useState<string | null>(null)
+  const explain = async () => {
+    setSalBusy(true)
+    setSalError(null)
+    try {
+      const frame = await capture()
+      if (!frame) throw new Error('No frame to explain yet: load media first')
+      setSal(await api.saliency(frame))
+    } catch (e) {
+      setSalError(errorMessage(e))
+    } finally {
+      setSalBusy(false)
+    }
+  }
 
   return (
     <div className="view" data-testid="detection-lab-view">
@@ -62,6 +80,13 @@ export default function DetectionLabView() {
             <FeedMedia kind={source.kind} src={source.src} stream={source.stream} onElement={setElement} onError={source.onMediaError}>
               <BBoxOverlay detections={result?.detections ?? []} zone={zone.zone} armed={zone.armed} breach={result?.tripwire.breach ?? false} />
               {zone.zone && <ZoneEditorLayer zone={zone.zone} active={zone.editing} onChange={zone.setZone} />}
+              {sal && (
+                <div className="sx-sal" data-testid="saliency-overlay" style={{ gridTemplate: `repeat(${sal.grid}, 1fr) / repeat(${sal.grid}, 1fr)` }}>
+                  {sal.normalized.flat().map((v, i) => (
+                    <span key={i} style={{ opacity: v * 0.7 }} />
+                  ))}
+                </div>
+              )}
             </FeedMedia>
           </div>
         </Panel>
@@ -75,6 +100,22 @@ export default function DetectionLabView() {
           </Panel>
           <Panel title="Timings">
             <FeedStats loop={loop} />
+          </Panel>
+          <Panel
+            title="Explain (occlusion saliency)"
+            testId="saliency-panel"
+            actions={
+              <button type="button" className="btn btn--sm" onClick={() => void explain()} disabled={salBusy || source.kind === null} data-testid="explain">
+                {salBusy ? 'EXPLAINING' : 'Explain'}
+              </button>
+            }
+          >
+            <p className="dim micro">
+              Greys out each cell of a 4x4 grid and re-runs the real detector (17 runs). The brighter the cell, the more detection
+              confidence it carries.
+            </p>
+            {salError && <Notice tone="bad">{salError}</Notice>}
+            {sal && <p className="mono micro">{sal.method}, baseline {sal.baseline_confidence_sum}</p>}
           </Panel>
         </div>
       </div>

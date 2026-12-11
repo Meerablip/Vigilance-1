@@ -45,7 +45,7 @@ export default function DemoView() {
         <div>
           <strong>Guided tour</strong>
           <p className="dim">
-            A 14-scene walkthrough across every tab. Each scene is labelled BUILT, PARTIAL, SIMULATED or DESIGN ONLY. Keys: Right or
+            A 16-scene walkthrough across every tab. Each scene says what is running. Keys: Right or
             Space next, Left back, P autoplay, B blackout, 1-0 jump, Esc exit.
           </p>
         </div>

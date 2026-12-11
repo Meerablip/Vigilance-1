@@ -22,20 +22,31 @@ class RoutingDecision:
 
 
 class ThreatPolicyEngine:
-    POLICY_VERSION = "VIGILANCE-DEMO-2.4"
+    POLICY_VERSION = "VIGILANCE-DEMO-2.5"
     CONFIDENCE_FALLBACK_THRESHOLD = 75.0
+    # Zone-aware sensitivity: the fallback threshold per sector (default above for unknown sectors).
+    ZONE_THRESHOLDS = {"LOC-NORTH-01": 70.0, "LOC-WEST-02": 80.0, "LOC-EAST-03": 75.0, "LOC-CENTRAL-04": 85.0}
 
     @classmethod
-    def decide(cls, threat_level: str, confidence: float, sensor_disagreement: bool = False) -> RoutingDecision:
+    def threshold_for(cls, location_id: Optional[str]) -> float:
+        return cls.ZONE_THRESHOLDS.get(location_id or "", cls.CONFIDENCE_FALLBACK_THRESHOLD)
+
+    @classmethod
+    def decide(cls, threat_level: str, confidence: float, sensor_disagreement: bool = False,
+               location_id: Optional[str] = None) -> RoutingDecision:
         """The routing rules, in priority order. `evaluate_and_route` and the Copilot `/why` both use this."""
-        if confidence < cls.CONFIDENCE_FALLBACK_THRESHOLD or sensor_disagreement:
+        threshold = cls.threshold_for(location_id)
+        if confidence < threshold or sensor_disagreement:
             # Fallback policy: low confidence or sensor conflict overrides automation
             return RoutingDecision(
-                rule="confidence_fallback" if confidence < cls.CONFIDENCE_FALLBACK_THRESHOLD else "sensor_disagreement",
+                rule="confidence_fallback" if confidence < threshold else "sensor_disagreement",
                 workflow_status="fallback_held",
                 authorization_status="pending",
                 communication_status="queued",
-                decision_reason=f"FALLBACK TRIGGERED: Confidence ({confidence}%) is below 75% or sensors conflict. Automated dispatch held for review.",
+                decision_reason=(f"FALLBACK TRIGGERED: Confidence ({confidence}%) is below the {threshold:g}% zone threshold."
+                                 if confidence < threshold else
+                                 "FALLBACK TRIGGERED: the arbitrator found a sensor disagreement.")
+                                + " Automated dispatch held for review.",
                 required_role="supervisor",
             )
         if threat_level in ["L1", "L2"]:
@@ -78,7 +89,7 @@ class ThreatPolicyEngine:
 
         # Step 1-2: Check uncertainty & fallback triggers, determine workflow and routing path
         uncertainty_score = round(100.0 - confidence, 1)
-        decision = cls.decide(threat_level, confidence, sensor_disagreement)
+        decision = cls.decide(threat_level, confidence, sensor_disagreement, location_id)
         workflow_status = decision.workflow_status
         authorization_status = decision.authorization_status
         comm_status = decision.communication_status
@@ -102,6 +113,7 @@ class ThreatPolicyEngine:
             decision_reason=decision_reason,
             policy_version=cls.POLICY_VERSION,
             source=source,
+            sensor_disagreement=bool(sensor_disagreement),
             created_at=now
         )
         db.add(incident)

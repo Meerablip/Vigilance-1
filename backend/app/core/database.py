@@ -85,9 +85,34 @@ def migrate_incident_source(bind) -> bool:
         return not had_column
 
 
+# (table, column, sqlite DDL type, postgres DDL type) added after the first release.
+LATE_COLUMNS = [
+    ("incidents", "sensor_disagreement", "BOOLEAN NOT NULL DEFAULT 0", "BOOLEAN NOT NULL DEFAULT false"),
+    ("sensors", "lat", "FLOAT", "DOUBLE PRECISION"),
+    ("sensors", "lng", "FLOAT", "DOUBLE PRECISION"),
+    ("sensors", "modality", "VARCHAR", "VARCHAR"),
+]
+
+
+def migrate_late_columns(bind) -> int:
+    """Idempotently add LATE_COLUMNS to an existing database. Returns how many were added."""
+    added = 0
+    with bind.begin() as conn:
+        for table, column, sqlite_type, pg_type in LATE_COLUMNS:
+            if bind.dialect.name == "sqlite":
+                cols = {row[1] for row in conn.exec_driver_sql(f"PRAGMA table_info({table})").fetchall()}
+                if cols and column not in cols:
+                    conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {column} {sqlite_type}")
+                    added += 1
+            else:
+                conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {pg_type}")
+    return added
+
+
 def init_db():
     import app.models.entities  # Register all models
     Base.metadata.create_all(bind=engine)
     if migrate_incident_source(engine):
         print("[DATABASE] Migrated incidents.source (existing rows -> 'operational').")
+    migrate_late_columns(engine)
     print("[DATABASE] All tables verified/created.")

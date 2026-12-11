@@ -22,6 +22,8 @@ from app.api.cv_detection import router as cv_router
 from app.api.connected_systems import router as connected_systems_router
 from app.api.audit import router as audit_router
 from app.api.copilot import router as copilot_router
+from app.api.sensing import router as sensing_router
+from app.api.analytics import router as analytics_router
 from app.services import model_loader, vigil_detector
 from app.services.audit_chain import QUICK_CHECK_TAIL, verify_audit_chain
 
@@ -96,6 +98,8 @@ app.include_router(cv_router, prefix=settings.API_V1_STR)
 app.include_router(connected_systems_router, prefix=settings.API_V1_STR)
 app.include_router(audit_router, prefix=settings.API_V1_STR)
 app.include_router(copilot_router, prefix=settings.API_V1_STR)
+app.include_router(sensing_router, prefix=settings.API_V1_STR)
+app.include_router(analytics_router, prefix=settings.API_V1_STR)
 
 def _database_connected() -> bool:
     try:
@@ -135,6 +139,17 @@ def model_info():
     """Model metadata, sha256 verification and calibration state (no load is triggered)."""
     return {**model_loader.get_model_status(), "detector": vigil_detector.get_detector_info()}
 
+SENSOR_SEED = [
+    ("CAM-NORTH-04", "Perimeter Optical + Thermal Recon CAM-04", "cctv", "vision", "LOC-NORTH-01", 34.0890, 74.8040, 98.8),
+    ("RAD-NORTH-02", "Ground Doppler Pulse Radar GS-02", "radar", "radar", "LOC-NORTH-01", 34.0795, 74.7905, 99.2),
+    ("ACS-NORTH-06", "Acoustic Tripwire Array #6", "acoustic", "acoustic", "LOC-NORTH-01", 34.0862, 74.7860, 96.4),
+    ("GND-NORTH-05", "Ground Pump-Station Telemetry (SKAB replay)", "ground", "ground", "LOC-NORTH-01", 34.0812, 74.8065, 95.0),
+    ("CAM-WEST-01", "Harbor Boundary CCTV Tower 1", "cctv", "vision", "LOC-WEST-02", 18.9220, 72.8347, 97.5),
+    ("RAD-WEST-01", "Coastal Surface Radar System 1", "radar", "radar", "LOC-WEST-02", 18.9165, 72.8290, 99.0),
+    ("ACS-EAST-01", "Acoustic Tripwire Array #7", "acoustic", "acoustic", "LOC-EAST-03", 27.3314, 88.6138, 96.0),
+]
+
+
 def seed_demo_data():
     db = SessionLocal()
     try:
@@ -150,18 +165,15 @@ def seed_demo_data():
             db.commit()
             print("[SEED] Strategic Indian Defense locations populated in Neon DB.")
 
-        # 2. Seed Surveillance Sensors
-        if db.query(Sensor).count() == 0:
-            sensors = [
-                Sensor(id="CAM-NORTH-04", name="Perimeter Optical + Thermal Recon CAM-04", sensor_type="cctv", location_id="LOC-NORTH-01", status="online", data_quality=98.8),
-                Sensor(id="RAD-NORTH-02", name="Ground Doppler Pulse Radar GS-02", sensor_type="radar", location_id="LOC-NORTH-01", status="online", data_quality=99.2),
-                Sensor(id="CAM-WEST-01", name="Harbor Boundary CCTV Tower 1", sensor_type="cctv", location_id="LOC-WEST-02", status="online", data_quality=97.5),
-                Sensor(id="RAD-WEST-01", name="Coastal Surface Radar System 1", sensor_type="radar", location_id="LOC-WEST-02", status="online", data_quality=99.0),
-                Sensor(id="ACS-EAST-01", name="Acoustic Tripwire Array #7", sensor_type="acoustic", location_id="LOC-EAST-03", status="online", data_quality=96.0)
-            ]
-            db.add_all(sensors)
-            db.commit()
-            print("[SEED] Multi-sensor nodes populated in Neon DB.")
+        # 2. Seed surveillance sensors (upsert by id; backfills coordinates and modality on older databases)
+        for sid, name, stype, modality, loc, lat, lng, quality in SENSOR_SEED:
+            row = db.query(Sensor).filter(Sensor.id == sid).first()
+            if row is None:
+                db.add(Sensor(id=sid, name=name, sensor_type=stype, modality=modality, location_id=loc,
+                              status="online", data_quality=quality, lat=lat, lng=lng))
+            elif row.lat is None or row.modality is None:
+                row.lat, row.lng, row.modality = lat, lng, modality
+        db.commit()
 
         # 3. Seed Initial Incidents representing L1-L5
         if db.query(Incident).count() == 0:
