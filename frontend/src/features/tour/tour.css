@@ -436,3 +436,8 @@
     transition-duration: 0.2s !important;
   }
 }
+
+/* Leave room under the page content so a highlighted element at the very bottom can scroll above the scene bar. */
+body[data-tour='on'] .main {
+  padding-bottom: 180px;
+}

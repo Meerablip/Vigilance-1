@@ -112,31 +112,40 @@ function RoleLens({ roles }: { roles: NonNullable<Step['lens']> }) {
   )
 }
 
-function captionStyle(rect: Rect | null, stage: boolean, card: { w: number; h: number }): CSSProperties {
+const RAIL_H = 56
+
+/**
+ * Places the caption card where it never covers the highlighted element, and keeps the highlight inside the
+ * visible area (above the scene bar). When the target fills the screen, the highlight is shortened so the card
+ * sits in the dimmed area below it.
+ */
+function placeCaption(rect: Rect | null, stage: boolean, card: { w: number; h: number }): { style: CSSProperties; rect: Rect | null } {
   const vw = window.innerWidth
   const vh = window.innerHeight
-  const railH = 56
-  if (stage) return { left: (vw - card.w) / 2, bottom: railH + 12 }
-  if (!rect) return { left: (vw - card.w) / 2, top: (vh - card.h) / 2 }
+  const limit = vh - RAIL_H - 12
+  if (stage) return { style: { left: (vw - card.w) / 2, bottom: RAIL_H + 12 }, rect: null }
+  if (!rect) return { style: { left: (vw - card.w) / 2, top: (vh - card.h) / 2 }, rect: null }
+
+  const x = Math.max(rect.x, 4)
+  const top = Math.max(rect.y, 8)
+  const bottom = Math.min(rect.y + rect.h, limit)
+  let r: Rect = { x, y: top, w: Math.min(rect.w, vw - 4 - x), h: Math.max(60, bottom - top) }
   const gap = 16
-  let left: number
-  let top: number
-  if (rect.x + rect.w + gap + card.w < vw) {
-    left = rect.x + rect.w + gap
-    top = rect.y
-  } else if (rect.x - gap - card.w > 0) {
-    left = rect.x - gap - card.w
-    top = rect.y
-  } else if (rect.y + rect.h + gap + card.h < vh - railH) {
-    left = rect.x
-    top = rect.y + rect.h + gap
-  } else {
-    left = rect.x + 12
-    top = rect.y + 12
-  }
+  const clampTop = (t: number) => Math.max(12, Math.min(t, limit - card.h))
+  const fits = (l: number, t: number) => l >= 12 && t >= 12 && l + card.w <= vw - 12 && t + card.h <= limit
+  const options: [number, number][] = [
+    [r.x + r.w + gap, clampTop(r.y)],
+    [r.x - gap - card.w, clampTop(r.y)],
+    [r.x, r.y + r.h + gap],
+    [r.x, r.y - gap - card.h]
+  ]
+  for (const [l, t] of options) if (fits(l, t)) return { style: { left: l, top: t }, rect: r }
+
+  const room = limit - card.h - gap
+  r = { ...r, h: Math.max(120, Math.min(r.h, room - r.y)) }
   return {
-    left: Math.max(12, Math.min(vw - card.w - 12, left)),
-    top: Math.max(12, Math.min(vh - railH - card.h - 12, top))
+    style: { left: Math.max(12, Math.min(vw - card.w - 12, r.x)), top: Math.min(r.y + r.h + gap, limit - card.h) },
+    rect: r
   }
 }
 
@@ -193,7 +202,9 @@ export default function TourOverlay({ onNavigate, onConsole }: Props) {
         setMissing(true)
         return
       }
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      // Tall panels are aligned to the top so their heading and first rows are what gets highlighted.
+      const tall = el.getBoundingClientRect().height > window.innerHeight * 0.55
+      el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: 'smooth' })
       setTarget(el)
     })()
     return () => {
@@ -258,6 +269,7 @@ export default function TourOverlay({ onNavigate, onConsole }: Props) {
   const status = step.status ?? (scene.status === 'intro' ? null : scene.status)
   const hasStage = !!step.stage
   const stepKey = `${tour.scene}-${tour.step}`
+  const placed = placeCaption(hasStage ? null : rect, hasStage, cardSize)
 
   return (
     <div className="tour" data-testid="tour-overlay" data-scene={scene.id} data-step={tour.step}>
@@ -268,14 +280,14 @@ export default function TourOverlay({ onNavigate, onConsole }: Props) {
           </div>
         </div>
       )}
-      {!hasStage && rect && <Spotlight rect={rect} ghost={step.ghost} />}
+      {!hasStage && placed.rect && <Spotlight rect={placed.rect} ghost={step.ghost} />}
       {!hasStage && !rect && <div className="tour-dim tour-dim--full" />}
       {step.lens && <RoleLens roles={step.lens} />}
 
       <div
         ref={card}
         className={`tour-caption${hasStage ? ' tour-caption--stage' : ''}`}
-        style={captionStyle(hasStage ? null : rect, hasStage, cardSize)}
+        style={placed.style}
         key={`cap-${stepKey}`}
         data-testid="tour-caption"
         role="dialog"
