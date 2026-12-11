@@ -14,7 +14,7 @@ export type StageId =
   | 'gaps'
   | 'closing'
 
-export type TourAction = { click: string } | { console: string } | { closeConsole: true }
+export type TourAction = { click: string } | { play: string } | { console: string } | { closeConsole: true }
 
 export interface Step {
   title: string
@@ -51,7 +51,7 @@ export const SCENES: readonly Scene[] = [
     status: 'intro',
     steps: [
       { stage: 'title', beat: 0, title: 'Vigilance: human-supervised perimeter defense', body: 'AI detects and ranks threats. Humans authorize anything consequential. Every action is hash-chained.' },
-      { stage: 'title', beat: 1, title: 'How to read this demo', body: 'Every scene says what is running. Where an input is synthesised or replayed from a public dataset, the scene says so.' }
+      { stage: 'title', beat: 1, title: 'How to read this demo', body: 'Every scene shows the running system. Where an input is synthesised or replayed from a public dataset, it carries a SIMULATED tag.' }
     ]
   },
   {
@@ -81,7 +81,7 @@ export const SCENES: readonly Scene[] = [
     status: 'built',
     steps: [
       { page: 'operations', target: 'tactical-map', title: 'Tactical map', body: 'Incidents come from the live database. Each marker sits at the registered position of the sensor that reported it.' },
-      { page: 'operations', target: 'aerial-feed-panel', status: 'built', title: 'Aerial feed', body: 'Frames go to POST /api/cv/detect. Boxes and the tripwire zone are drawn from the real response.' }
+      { page: 'operations', actions: [{ play: 'feed-video' }], target: 'aerial-feed-panel', waitMs: 8000, autoMs: 16000, status: 'built', title: 'Drone footage, analysed live', body: 'Real drone video. Every frame goes to POST /api/cv/detect, boxes follow the objects, and a breach that persists raises an incident by itself.' }
     ]
   },
   {
@@ -211,6 +211,7 @@ export const SHAPE: readonly number[] = SCENES.map((s) => s.steps.length)
 export const KNOWN_TARGETS = [
   'tactical-map',
   'aerial-feed-panel',
+  'feed-video',
   'mode-recorded',
   'step',
   'demo-frame',

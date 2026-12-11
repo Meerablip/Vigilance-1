@@ -17,7 +17,10 @@ export default function OperationsView() {
   const aerial = feeds.data?.find((f) => f.view === 'aerial' && f.detector_applicable)
   const list = incidents.data ?? []
   const { reload } = incidents
-  const onRaised = useCallback(() => reload(), [reload])
+  const onRaised = useCallback(() => {
+    setShowDemo(true)
+    reload()
+  }, [reload])
 
   return (
     <div className="view" data-testid="operations-view">

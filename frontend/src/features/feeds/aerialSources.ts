@@ -1,24 +1,54 @@
-const HF_BASE = 'https://huggingface.co/datasets/thebenmerlin/vigil-footage/resolve/main/'
+import type { Polygon } from '../../types/api'
 
 export interface AerialSource {
   id: string
   label: string
   kind: 'video' | 'image'
   url: string
-  /** Same-origin copy used when the remote file cannot be loaded. */
+  /** Restricted zone drawn over this footage so the tripwire has something to guard. */
+  zone: Polygon
+  /** One line on what happens in the clip. */
+  scenario: string
+  /** Same-origin copy used when the media cannot be loaded. */
   fallbackUrl?: string
 }
 
-/** Verified aerial footage from the HF dataset. All are served with CORS, so canvas capture works with crossOrigin="anonymous". */
+/**
+ * Real drone footage (VisDrone2019-VID, real time, 25 fps) bundled with the app, so playback needs no network and the
+ * canvas can always read frames. Credits: public/videos/ATTRIBUTION.md.
+ */
 export const AERIAL_SOURCES: readonly AerialSource[] = [
-  { id: 'a1_highway_aerial', label: 'Highway aerial (video)', kind: 'video', url: `${HF_BASE}a1_highway_aerial.mp4` },
-  { id: 'a57_junction_aerial', label: 'Junction aerial (video)', kind: 'video', url: `${HF_BASE}a57_junction_aerial.mp4` },
+  {
+    id: 'access_road',
+    label: 'Access road - vehicle approach',
+    kind: 'video',
+    url: '/videos/access-road.mp4',
+    zone: [[0.36, 0.5], [0.64, 0.5], [0.72, 1.0], [0.28, 1.0]],
+    scenario: 'A vehicle drives down the access lane and enters the restricted zone.'
+  },
+  {
+    id: 'night_junction',
+    label: 'Night junction - pedestrians and vehicles',
+    kind: 'video',
+    url: '/videos/night-junction.mp4',
+    zone: [[0.0, 0.62], [0.45, 0.62], [0.45, 1.0], [0.0, 1.0]],
+    scenario: 'Pedestrians cross a lit junction next to moving traffic; the zone covers the crossing.'
+  },
+  {
+    id: 'courtyard',
+    label: 'Courtyard - personnel in the open',
+    kind: 'video',
+    url: '/videos/courtyard.mp4',
+    zone: [[0.55, 0.55], [1.0, 0.55], [1.0, 1.0], [0.55, 1.0]],
+    scenario: 'People move around an open courtyard; the zone covers the right-hand half of the ground.'
+  },
   {
     id: 'visdrone_sample',
-    label: 'VisDrone sample (still)',
+    label: 'Dense scene (still frame)',
     kind: 'image',
-    url: `${HF_BASE}visdrone_sample.jpg`,
-    fallbackUrl: '/videos/visdrone_sample.jpg'
+    url: '/videos/visdrone_sample.jpg',
+    zone: [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]],
+    scenario: 'A single VisDrone frame.'
   }
 ]
 

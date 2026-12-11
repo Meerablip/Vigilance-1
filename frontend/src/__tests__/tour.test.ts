@@ -34,7 +34,7 @@ describe('tour script', () => {
 
   it('only targets known test ids', () => {
     const used = SCENES.flatMap((s) =>
-      s.steps.flatMap((st) => [st.target, ...(st.actions ?? []).map((a) => ('click' in a ? a.click : undefined))])
+      s.steps.flatMap((st) => [st.target, ...(st.actions ?? []).map((a) => ('click' in a ? a.click : 'play' in a ? a.play : undefined))])
     ).filter((x): x is string => !!x)
     for (const id of used) expect(KNOWN_TARGETS).toContain(id)
   })

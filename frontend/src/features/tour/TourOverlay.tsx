@@ -30,6 +30,7 @@ const PAD = 8
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export function StatusChip({ status }: { status: BuildStatus }) {
+  if (status === 'built') return null
   return (
     <span className="tour-chip" data-status={status}>
       {STATUS_LABEL[status]}
@@ -169,6 +170,10 @@ export default function TourOverlay({ onNavigate, onConsole }: Props) {
           if (cancelled) return
           el?.click()
           await sleep(200)
+        } else if ('play' in a) {
+          const el = await waitForTarget(a.play)
+          if (cancelled) return
+          if (el instanceof HTMLVideoElement) await el.play().catch(() => undefined)
         } else if ('console' in a) {
           consoleRef.current(true)
           const body = await waitForTarget('console-body', 6000)

@@ -3,7 +3,7 @@ import { AERIAL_SOURCES } from './aerialSources'
 import type { FeedSource, SourceMode } from './useFeedSource'
 
 const MODE_LABEL: Record<SourceMode, string> = {
-  hf: 'HF AERIAL',
+  hf: 'FOOTAGE',
   file: 'UPLOAD',
   camera: 'CAMERA',
   screen: 'SCREEN'

@@ -42,8 +42,8 @@ export default function LiveRunner() {
         <span className="badge" data-testid="live-tag">
           LIVE
         </span>{' '}
-        Frames from the HF dataset thebenmerlin/vigil-footage, or your own upload, go to POST /api/cv/detect on the running
-        Space. Incidents raised here are stored with source=demo: hidden from the default incident list and removable below.
+        Press play on the bundled drone footage (or load your own): every frame is sent to POST /api/cv/detect on the running
+        Space, and a confirmed breach raises an incident on its own. Incidents raised here are stored with source=demo: hidden from the default incident list and removable below.
       </Notice>
       <AerialFeedPanel feedId={aerial?.id ?? 'UPLOAD'} incidentSource="demo" onIncidentRaised={onRaised} />
       <Panel

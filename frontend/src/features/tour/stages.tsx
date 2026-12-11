@@ -19,6 +19,7 @@ import '../demo/demo.css'
 const d = (i: number, step = 0.12): CSSProperties => ({ animationDelay: `${i * step}s` })
 
 function Chip({ status }: { status: BuildStatus }) {
+  if (status === 'built') return null
   return (
     <span className="tour-chip" data-status={status}>
       {STATUS_LABEL[status]}
@@ -50,7 +51,7 @@ const pickRun = (rec: DemoRecording): RecordedRun =>
 
 /* ---------- 1. Title ---------- */
 function TitleStage({ beat }: { beat: number }) {
-  const statuses: BuildStatus[] = ['built', 'simulated']
+  const statuses: BuildStatus[] = ['simulated']
   return (
     <div className="ts-title">
       <img className="ts-title__logo" src="/logo-v-transparent.png" alt="" />
@@ -155,9 +156,11 @@ function ArchitectureStage({ beat }: { beat: number }) {
             <text x={n.x + 10} y={n.y + 40} className="ts-node__sub">
               {n.sub}
             </text>
-            <text x={n.x + NW} y={n.y - 5} textAnchor="end" className="ts-node__status">
-              {STATUS_LABEL[n.status]}
-            </text>
+            {n.status !== 'built' && (
+              <text x={n.x + NW} y={n.y - 5} textAnchor="end" className="ts-node__status">
+                {STATUS_LABEL[n.status]}
+              </text>
+            )}
           </g>
         ))}
       </svg>

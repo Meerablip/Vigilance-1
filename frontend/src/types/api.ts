@@ -103,6 +103,8 @@ export interface DetectResponse {
   latency_ms: number
   inference_ms: number
   timestamp: string
+  /** N-of-M persistence filter state for this feed (3 of the last 5 frames). */
+  persistence?: { hits: number; window: number; required: number; of: number; persistent: boolean }
 }
 
 export interface DetectOptions {

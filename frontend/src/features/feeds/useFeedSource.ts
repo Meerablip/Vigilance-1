@@ -127,7 +127,7 @@ export function useFeedSource(initial: SourceMode = 'hf'): FeedSource {
     } else if (source.kind === 'video') {
       setHfId(STILL_AERIAL_ID)
       setUsingFallback(false)
-      setNotice('Remote video unavailable; showing the aerial still instead')
+      setNotice('This video could not be decoded by the browser; showing a still frame instead')
     } else {
       setError('Aerial source could not be loaded')
     }

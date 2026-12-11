@@ -153,7 +153,7 @@ describe('Demo view: live aerial runner', () => {
     expect(screen.queryByTestId('recorded-tag')).toBeNull()
     expect(screen.getByTestId('live-tag')).toHaveTextContent('LIVE')
     expect(screen.getByTestId('aerial-feed-panel')).toBeInTheDocument()
-    expect(screen.getByTestId('live-notice')).toHaveTextContent('thebenmerlin/vigil-footage')
+    expect(screen.getByTestId('live-notice')).toHaveTextContent('bundled drone footage')
 
     fireEvent.click(screen.getByTestId('purge-demo'))
     await waitFor(() => expect(screen.getByTestId('purge-feedback')).toHaveTextContent('Purged 3 demo incident(s)'))
