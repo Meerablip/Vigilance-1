@@ -1,0 +1,67 @@
+{
+ "method": "occlusion, 4x4 grid, 17 real model runs",
+ "baseline_confidence_sum": 53.824,
+ "grid": 4,
+ "drop": [
+  [
+   2.513,
+   22.7836,
+   1.1483,
+   0.4923
+  ],
+  [
+   4.7074,
+   20.7343,
+   1.7893,
+   0.6806
+  ],
+  [
+   6.0716,
+   11.0627,
+   3.0066,
+   0.5446
+  ],
+  [
+   2.787,
+   2.6186,
+   3.2972,
+   0.3269
+  ]
+ ],
+ "normalized": [
+  [
+   0.11,
+   1.0,
+   0.05,
+   0.022
+  ],
+  [
+   0.207,
+   0.91,
+   0.079,
+   0.03
+  ],
+  [
+   0.266,
+   0.486,
+   0.132,
+   0.024
+  ],
+  [
+   0.122,
+   0.115,
+   0.145,
+   0.014
+  ]
+ ],
+ "recorded": {
+  "at_utc": "2026-12-11T18:18:55.258060Z",
+  "target": "https://thebenmerlin-vigilance.hf.space",
+  "frame": "/videos/visdrone_sample.jpg",
+  "model": {
+   "repo": "thebenmerlin/Vigil",
+   "revision": "aac4a326d4dffa7da03aa4921b24f7d364b5fce8",
+   "sha256": "c4737dbd42f08c3b8845c8f8aeb66d7e0b00047feb55076b2a49ead979d098dd"
+  }
+ }
+}

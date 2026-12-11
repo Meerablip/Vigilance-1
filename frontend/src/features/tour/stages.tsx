@@ -15,6 +15,7 @@ import { allAuditEntries, loadRecording } from '../demo/replay'
 import type { DemoRecording, RecordedRun } from '../demo/replay'
 import type { StageId } from './script'
 import '../demo/demo.css'
+import '../../views/sensors.css'
 
 const d = (i: number, step = 0.12): CSSProperties => ({ animationDelay: `${i * step}s` })
 
@@ -492,22 +493,36 @@ function AuditStage({ beat }: { beat: number }) {
 }
 
 /* ---------- 11. Saliency concept ---------- */
+type RecordedSaliency = SaliencyOut & { recorded?: { at_utc: string; model: { revision: string | null } } }
+
 function SaliencyStage() {
   const rec = useRecording()
   const run = rec?.runs[0]
-  const [sal, setSal] = useState<SaliencyOut | null>(null)
+  const [sal, setSal] = useState<RecordedSaliency | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [live, setLive] = useState(false)
+  // The map was recorded once from the real detector (17 passes), so this step shows instantly.
   useEffect(() => {
-    let live = true
-    fetch('/videos/visdrone_sample.jpg')
-      .then((r) => r.blob())
-      .then((b) => api.saliency(b))
-      .then((r) => live && setSal(r))
-      .catch((e: unknown) => live && setErr(e instanceof Error ? e.message : String(e)))
+    let on = true
+    fetch('/demo/saliency.json')
+      .then((r) => r.json())
+      .then((r: RecordedSaliency) => on && setSal(r))
+      .catch((e: unknown) => on && setErr(e instanceof Error ? e.message : String(e)))
     return () => {
-      live = false
+      on = false
     }
   }, [])
+  const rerun = async () => {
+    setLive(true)
+    setErr(null)
+    try {
+      setSal(await api.saliency(await (await fetch('/videos/visdrone_sample.jpg')).blob()))
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLive(false)
+    }
+  }
   return (
     <div className="ts-sal">
       <div className="ts-sal__frame">
@@ -527,13 +542,19 @@ function SaliencyStage() {
         {sal ? (
           <>
             <span className="micro mono">{sal.method}</span>
-            <span className="micro dim">Brighter cell = more detection confidence lost when that cell is greyed out. Baseline confidence sum {sal.baseline_confidence_sum}.</span>
+            <span className="micro dim">
+              Brighter cell = more detection confidence lost when that cell is greyed out. Baseline confidence sum {sal.baseline_confidence_sum}.
+              {sal.recorded && ` Recorded from the live detector (model rev ${String(sal.recorded.model.revision).slice(0, 8)}).`}
+            </span>
           </>
         ) : err ? (
-          <span className="micro dim">The live detector is not reachable right now. Open Detection Lab and press Explain once the Space is awake.</span>
+          <span className="micro dim">Could not load the saliency map: {err}</span>
         ) : (
-          <span className="micro dim">Running 17 real detector passes…</span>
+          <span className="micro dim">Loading…</span>
         )}
+        <button type="button" className="btn btn--sm" onClick={() => void rerun()} disabled={live} data-testid="saliency-rerun">
+          {live ? 'Running 17 detector passes…' : 'Re-run live (about 8 s)'}
+        </button>
         <strong>Shapley attribution</strong>
         <span className="micro dim">Shown on the Sensors &amp; Fusion view: exact values that sum to the fused score.</span>
       </div>

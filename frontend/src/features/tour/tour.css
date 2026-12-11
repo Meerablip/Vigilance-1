@@ -441,3 +441,5 @@
 body[data-tour='on'] .main {
   padding-bottom: 180px;
 }
+
+.ts-sal__bars .btn { align-self: flex-start; }
