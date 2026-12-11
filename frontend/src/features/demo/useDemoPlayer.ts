@@ -69,6 +69,8 @@ export function useDemoPlayer(enabled = true, stepMs = STEP_MS): DemoPlayer {
     if (!enabled) return
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return
+      // The guided tour owns the arrow and Space keys while it runs.
+      if (document.body.dataset.tour === 'on') return
       const key = e.code === 'Space' ? ' ' : e.key
       if (ownsKey(e.target, key)) return
       switch (key) {

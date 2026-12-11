@@ -69,3 +69,17 @@
 .badge[data-outcome='automated_dispatched'] {
   border-color: var(--active);
 }
+
+.tour-hero {
+  display: flex;
+  gap: var(--s4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s3) var(--s4);
+  margin-bottom: var(--s3);
+  border: 1px solid var(--l2);
+  background: linear-gradient(90deg, rgb(52 211 153 / 0.08), transparent);
+}
+.tour-hero p {
+  margin: var(--s1) 0 0;
+}

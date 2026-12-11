@@ -62,6 +62,18 @@ export default function ConsoleDrawer({ onNavigate }: Props) {
     field.current?.focus()
   }, [])
 
+  // The guided tour asks the console to run a command.
+  useEffect(() => {
+    const onRun = (e: Event) => {
+      const command = (e as CustomEvent<string>).detail
+      if (typeof command !== 'string') return
+      setInput(command)
+      void run(command)
+    }
+    window.addEventListener('vigilance:console-run', onRun)
+    return () => window.removeEventListener('vigilance:console-run', onRun)
+  }, [run])
+
   const fill = (command: string) => {
     setInput(command)
     field.current?.focus()

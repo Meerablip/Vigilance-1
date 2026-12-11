@@ -1,6 +1,6 @@
 import { Activity, Crosshair, CirclePlay, Network, ScanSearch, ScrollText, Settings, ShieldCheck, TriangleAlert } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { setSession } from '../api/session'
 import { NAV } from '../config/navigation'
@@ -12,6 +12,9 @@ import CommandPalette from './CommandPalette'
 import type { PaletteAction } from './CommandPalette'
 import ConsoleLauncher from './ConsoleLauncher'
 import TelemetryStrip from './TelemetryStrip'
+import { startTour, useTour } from '../features/tour/tourStore'
+
+const TourOverlay = lazy(() => import('../features/tour/TourOverlay'))
 
 const ICONS: Record<PageId, LucideIcon> = {
   operations: Crosshair,
@@ -37,6 +40,13 @@ export default function ShellLayout({ page, onNavigate, children }: Props) {
   const [overlay, setOverlay] = useState<'palette' | 'help' | null>(null)
   const [consoleOpen, setConsoleOpen] = useState(false)
   const [consoleReserve, setConsoleReserve] = useState(0)
+  const tour = useTour()
+
+  // `?tour=<scene>` reopens the guided tour at a scene (1-based), e.g. after a reload mid-presentation.
+  useEffect(() => {
+    const n = Number(new URLSearchParams(window.location.search).get('tour'))
+    if (n > 0) startTour(n - 1)
+  }, [])
 
   useGlobalShortcuts({
     onNavigate,
@@ -48,6 +58,7 @@ export default function ShellLayout({ page, onNavigate, children }: Props) {
   const { refresh } = backend
   const actions = useMemo<PaletteAction[]>(
     () => [
+      { id: 'act:tour', label: 'Start guided tour', hint: 'Esc exits', run: () => startTour(0) },
       { id: 'act:recheck', label: 'Re-check backend health', run: refresh },
       { id: 'act:console', label: 'Toggle Operator Console', hint: 'Ctrl+J', run: () => setConsoleOpen((o) => !o) },
       { id: 'act:help', label: 'Show keyboard shortcuts', hint: '?', run: () => setOverlay('help') },
@@ -58,7 +69,7 @@ export default function ShellLayout({ page, onNavigate, children }: Props) {
 
   return (
     <div className="shell" data-testid="shell" style={{ '--console-w': `${consoleReserve}px` } as CSSProperties}>
-      <nav className="rail" aria-label="Primary">
+      <nav className="rail" aria-label="Primary" data-testid="rail">
         <div className="rail__brand">VIGILANCE</div>
         <ul className="rail__list">
           {NAV.map((n) => {
@@ -90,6 +101,11 @@ export default function ShellLayout({ page, onNavigate, children }: Props) {
         {children}
       </main>
       <ConsoleLauncher open={consoleOpen} onOpenChange={setConsoleOpen} onNavigate={onNavigate} onReserve={setConsoleReserve} />
+      {tour.active && (
+        <Suspense fallback={null}>
+          <TourOverlay onNavigate={onNavigate} onConsole={setConsoleOpen} />
+        </Suspense>
+      )}
       <CommandPalette mode={overlay} onClose={() => setOverlay(null)} onNavigate={onNavigate} actions={actions} />
     </div>
   )
